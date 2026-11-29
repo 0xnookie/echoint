@@ -44,7 +44,12 @@ Footprint data about people is personal data. Follow these rules every time.
    **Profile pictures** (from accounts and team pages) are embedded in `case.html` to help tell namesakes
    apart. They are personal data:
    - Show them only to identify the person.
-   - Never use them for face matching across the web.
+   - Never run face recognition, reverse *face* search (PimEyes-style), or estimate age, sex or any other
+     trait from a face, even if asked. That is biometric processing (GDPR Art. 9) and the core of stalking
+     tools. Decline briefly and offer what follows instead.
+   - Allowed: `account-links` matches the *same photo file* (identical or resized) across accounts already
+     in the case, for `self`, `organisation` and `public` subjects. For self-audits it adds TinEye links,
+     which find copies of the image, not other photos of the person.
    - Use `--no-avatars` when the purpose doesn't need them.
 5. **Accuracy over volume.** Namesakes are everywhere. Never present an account or employer as the
    person's without evidence. Use the confidence rubric in section 4.
@@ -58,17 +63,17 @@ Footprint data about people is personal data. Follow these rules every time.
 
 ## 1. Scope and setup
 
-- **Self-audit:** in a single question, ask the user for the identifiers they're comfortable sharing:
-  - email addresses (current and old)
-  - usernames or handles
-  - employers or organisations, including websites
-  - cities
-  - other spellings or nicknames
-  - profile URLs they already know
-
-  These identifiers are what most of the footprint hangs off, and breach exposure can only be checked
-  through emails and usernames.
-- **Other purposes:** use what the user provides, and don't fill gaps by guessing.
+- **Work autonomously from whatever seed you get.** A name, a name plus company, a company alone, an
+  email or a handle is enough: don't stop to ask for more identifiers. `echoint investigate` finds them:
+  - a company name ("Example B.V.") is resolved to its website, verified by the site naming the company
+  - emails: verified address patterns at the employer's domain (ranked by the format the company's own
+    staff addresses use), PGP key user IDs, git commit authors, Gravatar, breach and leak presence
+  - handles: profile vanity names, local parts of the person's addresses, name-derived guesses
+  - every discovered identifier is pivoted; guesses only count once `account-links` corroborates them
+  Run your own web-search ladder (section 3) in parallel and feed results back with `--profile`/`--page`.
+- **Self-audit:** after the first autonomous pass, you may *offer* the user to add identifiers discovery
+  missed (old addresses, private handles), but never block on it.
+- **Other purposes:** use what discovery and the user provide, and mark guesses as guesses.
 - `echoint sources -t person` shows which modules run. Without a search provider (`brave`, `serper`,
   `serpapi`, `exa`, `tavily` keys, or `settings.searxng_url`), `person-web` is skipped. **Your own
   WebSearch tool is then the search engine** (section 3), and you pass its findings back with `--profile`
@@ -88,10 +93,13 @@ Footprint data about people is personal data. Follow these rules every time.
 ## 2. First ECHOINT pass
 
 ```bash
-echoint person "Jane Doe" --company "ACME" --domain acme.com --location Berlin \
-    --email jane.doe@acme.com --username janedoe --case cases/jane-doe -q
-echoint show cases/jane-doe/01-person-jane-doe.json --summary
+echoint investigate "Jane Doe" --company "ACME GmbH" --case cases/jane-doe -q   # autonomous: finds emails, handles, pivots
+echoint investigate "ACME GmbH" --case cases/acme -q                           # a company alone: resolves its domain
+echoint show cases/jane-doe/01-investigate-jane-doe.json --summary
 ```
+
+Add hints when you have them (`--email`, `--username`, `--profile`, `--location`, `--domain`); they raise
+confidence and seed extra lookups, but they are optional.
 
 - **`--domain`** (the employer's email or website domain):
   - verified address-pattern discovery
@@ -317,6 +325,8 @@ For a **self-audit**, end with concrete hardening steps:
   search returns namesakes too: check company and dates before attributing.
 - **Provenance**: findings carry when they were observed, and page-based facts a SHA-256 of the page text
   and the retrieval time. Cite the URL; the hash shows what the page said then.
+- **Namesakes by surname shape**: "Doe-Smith" is not "Doe". Double surnames are downgraded to low and
+  reported as probable namesakes (or a married name the user can confirm).
 - **Shodan CVEs** come from version banners and are unverified. Organisations from GitHub, ORCID or
   OpenAlex are self-reported or bibliographic and may be out of date.
 

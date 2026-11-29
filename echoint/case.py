@@ -172,6 +172,8 @@ def next_pivots(report: ScanReport, done: set[tuple[TargetType, str]]) -> list[t
         if f.kind == "email" and not any(n in f.value for n in NOREPLY):
             conf = f.data.get("confidence")
             ctx = str(f.data.get("context", ""))
+            if f.data.get("probable") or conf == "low":
+                continue   # pattern-built or ambiguous (namesakes): a lead, not a pivot
             strong = (conf in GOOD or bool(f.data.get("verified_by")) or "commit" in ctx or "Gravatar" in ctx
                       or "GPG" in ctx or "PGP" in ctx)
             if strong and report.target_type is not TargetType.DOMAIN:

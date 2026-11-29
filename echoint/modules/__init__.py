@@ -8,6 +8,7 @@ from echoint.modules import (  # noqa: F401,E402
     avatars,
     breaches,
     corroborate,
+    discovery,
     dnsintel,
     email,
     employees,

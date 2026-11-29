@@ -332,6 +332,31 @@ async def _scan(args: argparse.Namespace, console: Console) -> int:
     def make_ctx() -> Context:
         return Context(http=http, dns=resolver, config=cfg, options=copy.deepcopy(options), results=ResultSet())
 
+    # autonomy: a company name is resolved to its website, whether it is the seed or a person's --company hint
+    from echoint.core.orgs import is_company_name, resolve_company_domain
+    from echoint.core.targets import is_domain, normalize_domain
+
+    if ttype is TargetType.PERSON and is_company_name(target):
+        found = await resolve_company_domain(make_ctx(), target)
+        if not found:
+            console.print(f"[red]error:[/red] {escape(target)} looks like a company, but no website naming it was found "
+                          f"- pass its domain instead (echoint domain example.com --org \"{escape(target)}\")")
+            await http.aclose()
+            return 2
+        options.org_name = options.org_name or target
+        console.print(f"[dim]company seed {escape(target)} -> {found[0]} ({escape(found[1])})[/dim]")
+        ttype, target = TargetType.DOMAIN, found[0]
+    elif ttype is TargetType.PERSON and options.person.company and not options.person.domain:
+        company = options.person.company
+        if is_domain(normalize_domain(company)):
+            options.person.domain = normalize_domain(company)
+        elif found := await resolve_company_domain(make_ctx(), company):
+            options.person.domain = found[0]
+            if not quiet:
+                console.print(f"[dim]employer {escape(company)} -> {found[0]} ({escape(found[1])})[/dim]")
+    if args.command == "investigate" and ttype is TargetType.PERSON:
+        options.person.check_usernames = True   # name-derived handles; only corroborated hits are attributed
+
     if not quiet:
         where = f" · config {cfg.path}" if cfg.path else " · no config file (free sources only)"
         console.print(f"[bold]target[/bold] {escape(target)} [dim]({ttype.value}){escape(where)}[/dim]")

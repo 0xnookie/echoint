@@ -10,7 +10,7 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white">
   <img alt="License AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue?style=flat-square">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-112%20passing-22c55e?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-121%20passing-22c55e?style=flat-square">
   <img alt="Sources" src="https://img.shields.io/badge/sources-45%2B-8f86ff?style=flat-square">
   <img alt="Passive by default" src="https://img.shields.io/badge/collection-passive-0ea5e9?style=flat-square">
   <img alt="Agent skill" src="https://img.shields.io/badge/agent-skill-d97757?style=flat-square">
@@ -51,6 +51,8 @@ echoint person "Jane Doe" --company ACME --domain acme.example -o case.html
 git clone https://github.com/0xnookie/echoint.git && cd echoint
 pip install .                 # Python 3.11+  (or: pipx install .)
 
+echoint investigate "Jane Doe" --company "ACME GmbH" -o case.html   # finds emails, handles, profiles itself
+echoint investigate "ACME GmbH" -o acme.html                         # a company alone: resolves its website
 echoint person "Jane Doe" --company ACME --domain acme.example -o case.html
 echoint domain example.com --passive -o example.html
 echoint email someone@example.com
@@ -147,6 +149,14 @@ echoint person "Jane Doe" --company "ACME" --domain acme.example --location Berl
 - **The employer's own website** is read even without a search engine: `--domain`, a work email or a company
   given as a domain makes ECHOINT check its team, about and imprint pages. Domains found next to the name are
   followed as well.
+- **Autonomous discovery.** A name (optionally with a company) is enough; hints only raise confidence:
+  - the company name is resolved to its website (verified by the site naming the company), whose team,
+    about and imprint pages give the role
+  - email addresses come from address patterns verified to exist (ranked by the format the company's own
+    staff addresses use), PGP key user IDs and git commit authors with the name
+  - handles come from profile vanity names, the person's own address local parts and name-derived guesses;
+    guessed hits count only after `account-links` ties them to a confirmed profile or the employer
+  - double surnames ("Doe-Smith" for "Doe") are flagged as probable namesakes
 - **`echoint investigate SEED`** scans the seed and then follows strong emails and handles automatically,
   limited by `--depth` and `--max-scans`.
 
@@ -379,6 +389,9 @@ law applies.
 - It collects only what is publicly reachable. It never logs in, never gets past login walls, CAPTCHAs or
   paywalls, and never contacts the person.
 - It doesn't use people-search data brokers and doesn't look for home addresses or relatives.
+- No face recognition: it never searches the web by face and never estimates age, sex or other traits from
+  photos. It only recognises the *same picture file* (identical or resized) across accounts already in a
+  case, for self-audits, organisations and public figures (`pip install "echoint[images]"` for resized copies).
 - Record why you're investigating with `--purpose`; it appears in every report. Keep case folders private
   (`cases/` is git-ignored).
 - Treat person results as leads rather than proof, and check the evidence column. Respect each source's

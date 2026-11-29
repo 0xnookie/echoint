@@ -148,6 +148,90 @@ def parse_imprint(page_html: str, url: str = "") -> Imprint:
     return imp
 
 
+_COMPANY_TAIL = re.compile(r"\s(?:" + _SUFFIX + r")\.?$")
+_TLDS_BY_SUFFIX = [
+    (re.compile(r"\b(?:B\.?V\.?|N\.?V\.?)$"), ["nl", "com", "eu"]),
+    (re.compile(r"\b(?:GmbH|gGmbH|AG|UG|KG|OHG|eG|e\.\s?V\.|GmbH & Co\. KG)$"), ["de", "com", "at", "ch", "eu"]),
+    (re.compile(r"\b(?:Ltd\.?|plc|LLP)$"), ["co.uk", "com", "uk"]),
+    (re.compile(r"\b(?:Inc\.?|LLC|Corp\.?)$"), ["com", "io", "us"]),
+]
+
+
+def is_company_name(value: str) -> bool:
+    """'Example Partner B.V.', 'ACME GmbH' - a legal entity, not a person."""
+    return bool(_COMPANY_TAIL.search(" " + " ".join(value.split())))
+
+
+def domain_candidates(company: str, limit: int = 12) -> list[str]:
+    """Plausible website domains for a company name, most likely first."""
+    from echoint.core.names import translit
+
+    name = " ".join(company.split())
+    tlds = next((t for rx, t in _TLDS_BY_SUFFIX if rx.search(name)), ["com", "de", "nl", "eu", "net", "io"])
+    core = _COMPANY_TAIL.sub("", " " + name).strip() or name
+    tokens = [t for t in re.split(r"[^a-z0-9]+", translit(core).lower()) if t]
+    if not tokens:
+        return []
+    labels = ["-".join(tokens), "".join(tokens)]
+    if len(tokens) > 2:
+        labels += ["-".join(tokens[:2]), "".join(tokens[:2])]
+    out: list[str] = []
+    for label in dict.fromkeys(labels):
+        for tld in tlds:
+            out.append(f"{label}.{tld}")
+    return out[:limit]
+
+
+def _name_on_page(company: str, text: str) -> int:
+    """2 = the legal name appears, 1 = all name words appear, 0 = no."""
+    from echoint.core.names import fold
+
+    low = fold(text).lower()
+    if fold(company).lower() in low:
+        return 2
+    core = _COMPANY_TAIL.sub("", " " + company).strip()
+    words = [w for w in re.split(r"[^a-z0-9]+", fold(core).lower()) if len(w) > 1]
+    return 1 if words and all(re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", low) for w in words) else 0
+
+
+async def resolve_company_domain(ctx, company: str) -> tuple[str, str] | None:
+    """Find the company's own website: guess domains from the name, keep one whose site names the company.
+
+    Returns (domain, evidence). With --passive, the check reads the latest Wayback snapshot instead of the
+    live site. Redirects are followed, so a brand that moved resolves to the current domain.
+    """
+    from urllib.parse import urlsplit
+
+    from echoint.core.http import BROWSER_UA, SourceError
+
+    best: tuple[int, str, str] | None = None
+    for cand in domain_candidates(company):
+        try:
+            if not (await ctx.dns.query(cand, "A") or await ctx.dns.query(cand, "AAAA") or await ctx.dns.query(cand, "CNAME")):
+                continue
+        except Exception:  # noqa: BLE001 - resolver errors just skip the candidate
+            continue
+        url = f"https://web.archive.org/web/2030id_/https://{cand}/" if ctx.options.passive else f"https://{cand}/"
+        try:
+            resp = await ctx.http.get(url, headers={"User-Agent": BROWSER_UA}, timeout=15, retries=0)
+        except SourceError:
+            continue
+        if resp.status_code != 200:
+            continue
+        text = page_text(resp.text[:1_500_000])
+        score = _name_on_page(company, text)
+        if score:
+            final = cand if ctx.options.passive else (urlsplit(str(resp.url)).hostname or cand).removeprefix("www.")
+            why = ("legal name" if score == 2 else "company name") + f" on https://{cand}/"
+            if final != cand:
+                why += f" (redirects to {final})"
+            if best is None or score > best[0]:
+                best = (score, final, why)
+            if score == 2:
+                break
+    return (best[1], best[2]) if best else None
+
+
 _ANCHOR_RE = re.compile(r"<a\b[^>]*href=[\"'](https?://[^\"'#]+)[\"'][^>]*>(.*?)</a>", re.I | re.S)
 
 

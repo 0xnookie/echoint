@@ -26,6 +26,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 socks = ["httpx[socks]"]
+images = ["Pillow>=10"]   # same-photo matching across accounts (difference hash)
 
 [project.scripts]
 echoint = "echoint.cli:main"

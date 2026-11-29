@@ -134,6 +134,11 @@ def score(text: str, ctx: Context, first: str, last: str, base: str = "medium") 
         return "low", ["name not confirmed"]
     if IMPERSONATION.search(text):
         return "low", ["parody/impersonation markers in profile"]
+    if last and "-" not in last:
+        m = re.search(rf"(?<![\w-])(?:{re.escape(last)}-[^\W\d_]{{2,}}|[^\W\d_]{{2,}}-{re.escape(last)})(?![\w-])", text, re.I)
+        if m:
+            # "Doe-Smith" is not "Doe": a double surname is usually someone else (or a married name)
+            return "low", [f"different (double) surname {m.group(0)} - probably a namesake"]
     reasons = ["name match"]
     conf = base
     hints = ctx.options.person
@@ -741,8 +746,10 @@ class PersonWikidata(_PersonModule):
 @register
 class PersonEmails(_PersonModule):
     name = "person-emails"
-    description = "Guess addresses from name patterns at --domain and keep only those verified to exist (Gravatar, breach data, Hunter)"
-    rate_limits = {"api.xposedornot.com": 1.2}
+    description = ("Addresses at the employer's domain: name patterns ranked by the format the company's own staff "
+                   "addresses use, kept when verified to exist (Gravatar, breach data, LeakCheck, Hunter)")
+    rate_limits = {"api.xposedornot.com": 1.2, "leakcheck.io": 1.5}
+    stage = 2   # after person-pages, so the company's own staff addresses reveal its address format
 
     def available(self, ctx: Context) -> tuple[bool, str]:
         if not ctx.options.person.domain:
@@ -758,6 +765,10 @@ class PersonEmails(_PersonModule):
         if not await ctx.dns.query(domain, "MX"):
             self.note(f"{domain} has no MX records - addresses there are unlikely to exist")
         candidates = email_candidates(first, last, domain)
+        site_pattern = learned_pattern(ctx, domain)
+        if site_pattern:
+            candidates.sort(key=lambda ap: ap[1] != site_pattern)
+            self.note(f"{domain} uses the {site_pattern} format (from staff addresses on its own pages)")
         verified: dict[str, dict] = {}
         key = ctx.config.key("hunter")
         if key and ctx.options.passive:
@@ -793,18 +804,64 @@ class PersonEmails(_PersonModule):
                     evidence.append("present in breach data (XposedOrNot)")
             except SourceError:
                 pass
+            if not evidence and candidates.index((addr, pattern)) < 4:
+                try:
+                    lc = await ctx.http.get_json("https://leakcheck.io/api/public", params={"check": addr},
+                                                 none_on=(404,), retries=0)
+                    if (lc or {}).get("success") and (lc or {}).get("found"):
+                        evidence.append("present in leak data (LeakCheck)")
+                except SourceError:
+                    pass
             if evidence:
                 v = verified.setdefault(addr, {"pattern": pattern, "verified_by": []})
                 v["verified_by"] += evidence
         for addr, info in verified.items():
-            conf = "high" if any("Hunter" in e for e in info["verified_by"]) and len(info["verified_by"]) > 1 else "medium"
+            # exists + follows the format the company itself uses (or two independent existence checks) = high
+            strong = info["pattern"] == site_pattern or len(info["verified_by"]) > 1 or any(
+                "Hunter" in e for e in info["verified_by"])
+            conf = "high" if strong else "medium"
             yield self.F(Kind.EMAIL, addr, {"confidence": conf, "context": f"name pattern {info['pattern']}",
                                             "verified_by": info["verified_by"], "position": info.get("position", "")})
             yield self.R(_person(target), "has_email", ("email", addr), conf,
                          f"matches name pattern; exists per {', '.join(info['verified_by'])}")
+        if site_pattern and not verified:
+            probable = next((a for a, pat in candidates if pat == site_pattern), "")
+            if probable:
+                # not proven to exist: a lead for the analyst, never pivoted automatically
+                yield self.F(Kind.EMAIL, probable, {"confidence": "low", "probable": True, "pattern": site_pattern,
+                                                    "context": f"probable: follows the {site_pattern} format used at {domain}"})
+                yield self.R(_person(target), "has_email", ("email", probable), "low",
+                             f"built from the {site_pattern} format other staff addresses at {domain} use (unverified)")
         yield self.F(Kind.INFO, f"Address patterns tried at {domain}: {len(candidates)}, verified: {len(verified)}",
                      {"candidates": [a for a, _ in candidates],
                       "note": "unverified candidates are guesses - do not treat them as the person's address"})
+
+
+_GENERIC_LOCAL = {"info", "hallo", "hello", "kontakt", "contact", "office", "support", "sales", "vertrieb", "service",
+                  "team", "mail", "jobs", "karriere", "career", "careers", "press", "presse", "buchhaltung", "rechnung",
+                  "invoice", "billing", "datenschutz", "privacy", "admin", "webmaster", "noreply", "no-reply", "post",
+                  "anfrage", "bewerbung", "marketing", "hr", "it", "security", "abuse", "legal", "dpo"}
+
+
+def learned_pattern(ctx: Context, domain: str) -> str:
+    """The address format a company uses, from personal-looking addresses at its domain already found."""
+    counts = {"first.last": 0, "f.last": 0, "first_last": 0, "first-last": 0}
+    for f in ctx.results.of_kind(Kind.EMAIL):
+        local, _, dom = f.value.partition("@")
+        if dom != domain and not dom.endswith("." + domain):
+            continue
+        if local in _GENERIC_LOCAL:
+            continue
+        if re.fullmatch(r"[a-z]{2,}\.[a-z]{2,}(?:-[a-z]{2,})?", local):
+            counts["first.last"] += 1
+        elif re.fullmatch(r"[a-z]\.[a-z]{2,}", local):
+            counts["f.last"] += 1
+        elif re.fullmatch(r"[a-z]{2,}_[a-z]{2,}", local):
+            counts["first_last"] += 1
+        elif re.fullmatch(r"[a-z]{2,}-[a-z]{2,}", local):
+            counts["first-last"] += 1
+    best, n = max(counts.items(), key=lambda kv: kv[1])
+    return best if n else ""
 
 
 _SHARED_HOSTS = ("linkedin.com", "xing.com", "facebook.com", "instagram.com", "twitter.com", "x.com", "github.com",
@@ -995,7 +1052,7 @@ class PersonOfficers(_PersonModule):
 class PersonPivot(_PersonModule):
     name = "person-pivot"
     description = "Pivot on the person's emails and usernames: breaches, infostealers, accounts, GitHub, Keybase"
-    stage = 2
+    stage = 3
     timeout = 900
 
     async def run(self, target: str, ctx: Context) -> AsyncIterator[Finding | Relation]:
@@ -1025,8 +1082,16 @@ class PersonPivot(_PersonModule):
                     pivots.append((TargetType.USERNAME, vanity))
                     yield self.R(_person(target), "has_username", ("username", vanity), "medium",
                                  f"vanity name of {f.data.get('site')} profile {f.value}")
+        first, last = self.names(target)
+        for f in ctx.results.of_kind(Kind.EMAIL):
+            # the local part of the person's own address is often their handle elsewhere ("jane.doe", "jdoe")
+            local = f.value.partition("@")[0]
+            if (f.target is None and f.data.get("confidence") in good and local not in _GENERIC_LOCAL
+                    and len(local) >= 4 and name_matches(local.replace(".", " ").replace("_", " "), first, last)):
+                pivots.append((TargetType.USERNAME, local))
+                yield self.R(_person(target), "has_username", ("username", local), "low",
+                             f"local part of {f.value} - checked, but only corroborated hits count")
         if h.check_usernames:
-            first, last = self.names(target)
             for u in username_candidates(first, last, limit=3):
                 pivots.append((TargetType.USERNAME, u))
                 yield self.R(_person(target), "has_username", ("username", u), "low", "guessed from name")

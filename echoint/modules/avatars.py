@@ -49,7 +49,7 @@ class Avatars(Module):
     description = "Profile pictures from accounts, profiles and team pages, embedded in the report"
     targets = (TargetType.PERSON, TargetType.USERNAME, TargetType.EMAIL)
     category = "enrichment"
-    stage = 3
+    stage = 4
     timeout = 120
 
     def enabled_by_options(self, options: ScanOptions) -> bool:
