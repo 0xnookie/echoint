@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "echoint"
-version = "1.2.0"
+version = "1.3.0"
 description = "ECHOINT - digital footprint OSINT for people, domains, emails, usernames and IPs, mapped into an evidence graph"
 readme = "README.md"
 license = "AGPL-3.0-or-later"

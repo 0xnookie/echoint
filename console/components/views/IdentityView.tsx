@@ -27,7 +27,13 @@ export function IdentityView({ v }: { v: CaseView }) {
                 <div key={i}>
                   <div className="min-w-0 flex-1">
                     <div className="text-[15px] text-fg-strong">{o.name}</div>
-                    <div className="mt-1 break-words font-mono text-[12.5px] text-faint">{[o.role, o.rel, o.ev].filter(Boolean).join(" · ")}</div>
+                    <div className="mt-1 break-words font-mono text-[12.5px] text-faint">{[o.role, o.rel, o.w, o.ev].filter(Boolean).join(" · ")}</div>
+                    {o.rt && (
+                      <span className="mt-1.5 inline-block rounded-md border border-line px-1.5 py-0.5 font-mono text-[11px] text-muted"
+                        title={o.rt === "registered" ? "stated in an imprint or official register" : "how the organisation's own page describes the role"}>
+                        {o.rt} role
+                      </span>
+                    )}
                   </div>
                   <ConfPill c={o.conf} />
                 </div>

@@ -103,8 +103,15 @@ class Finding:
     severity: str = "info"
     target: str | None = None  # set when the finding belongs to a pivoted target
     sources: list[str] = field(default_factory=list)
+    # provenance: when ECHOINT first and last observed this finding (ISO 8601 UTC)
+    observed_first: str = ""
+    observed_last: str = ""
 
     def __post_init__(self) -> None:
+        if not self.observed_first:
+            self.observed_first = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        if not self.observed_last:
+            self.observed_last = self.observed_first
         if isinstance(self.kind, Kind):
             self.kind = self.kind.value
         self.value = str(self.value).strip()
@@ -127,6 +134,8 @@ class Finding:
             self.data[k] = _merge_value(self.data.get(k), v)
         if SEVERITY_RANK[other.severity] > SEVERITY_RANK[self.severity]:
             self.severity = other.severity
+        self.observed_first = min(self.observed_first, other.observed_first)
+        self.observed_last = max(self.observed_last, other.observed_last)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -135,6 +144,7 @@ class Finding:
             "severity": self.severity,
             "target": self.target,
             "sources": list(self.sources),
+            "observed": [self.observed_first, self.observed_last],
             "data": self.data,
         }
 
@@ -178,6 +188,12 @@ class Relation:
         return (self.src, self.rel, self.dst)
 
     def merge(self, other: "Relation") -> None:
+        # two different modules each giving this edge at high confidence = independent confirmation
+        mine = {s for s in self.sources if s not in ("derived", "merge", "")}
+        theirs = {s for s in other.sources if s not in ("derived", "merge", "")}
+        corroborated = (mine and theirs and not (mine & theirs)
+                        and CONFIDENCE_RANK[self.confidence] >= CONFIDENCE_RANK["high"]
+                        and CONFIDENCE_RANK[other.confidence] >= CONFIDENCE_RANK["high"])
         for s in other.sources:
             if s not in self.sources:
                 self.sources.append(s)
@@ -193,6 +209,8 @@ class Relation:
         independent = [s for s in self.sources if s and s not in ("derived", "merge")]
         if len(set(independent)) >= 2 and self.confidence == "low":
             self.confidence = "medium"
+        if corroborated:
+            self.confidence = "confirmed"
 
     def to_dict(self) -> dict[str, Any]:
         return {"src": self.src, "rel": self.rel, "dst": self.dst, "confidence": self.confidence,
@@ -350,9 +368,11 @@ class ScanReport:
             pass
         report.finished = report.started + float(data.get("duration_seconds") or 0)
         for f in data.get("findings", []):
+            seen = f.get("observed") or [data.get("started", ""), data.get("started", "")]
             finding = Finding(kind=f["kind"], value=f["value"], source="", data=f.get("data") or {},
                               severity=f.get("severity", "info"), target=f.get("target"),
-                              sources=list(f.get("sources") or []))
+                              sources=list(f.get("sources") or []), observed_first=seen[0] or "",
+                              observed_last=seen[-1] or "")
             report.results.add(finding)
         for r in data.get("relations", []):
             report.results.add_relation(Relation(src=r["src"], rel=r["rel"], dst=r["dst"], source="",

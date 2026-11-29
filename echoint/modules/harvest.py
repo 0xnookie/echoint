@@ -207,9 +207,17 @@ class Hunter(Module):
                          {"organization": body.get("organization"), "pattern": body["pattern"]})
         for e in body.get("emails", []):
             name = " ".join(x for x in (e.get("first_name"), e.get("last_name")) if x)
+            # phone numbers are left out (data minimisation); Hunter's own provenance is kept
             details = {k: e.get(k) for k in ("type", "confidence", "position", "department", "seniority",
-                                              "linkedin", "twitter", "phone_number") if e.get(k)}
-            details["source_count"] = len(e.get("sources", []))
+                                              "linkedin", "twitter") if e.get(k)}
+            sources = e.get("sources") or []
+            details["source_count"] = len(sources)
+            seen = sorted(s.get("last_seen_on") or "" for s in sources if s.get("last_seen_on"))
+            if seen:
+                details["last_seen"] = seen[-1]
+                details["first_seen"] = min(s.get("extracted_on") or seen[0] for s in sources)
+            details["still_on_page"] = any(s.get("still_on_page") for s in sources)
+            details["evidence_urls"] = [s.get("uri") for s in sources if s.get("uri")][:5]
             if name:
                 details["name"] = name
             yield self.F(Kind.EMAIL, e["value"], details)

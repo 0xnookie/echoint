@@ -53,7 +53,8 @@ def merge_reports(reports: list[ScanReport], title: str | None = None) -> ScanRe
                 case.results.add_relation(_copy_rel(rel))
         for f in r.results:
             g = Finding(kind=f.kind, value=f.value, source="", data=dict(f.data), severity=f.severity,
-                        target=f.target if (is_main or f.target) else r.target, sources=list(f.sources))
+                        target=f.target if (is_main or f.target) else r.target, sources=list(f.sources),
+                        observed_first=f.observed_first, observed_last=f.observed_last)
             case.results.add(g)
         if not is_main:
             sub_root = node_id(r.target_type, r.target)

@@ -90,6 +90,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--json", action="store_true", help="print the full JSON report to stdout (nothing else)")
     s.add_argument("--purpose", default="", metavar="TEXT", help="document why this target is assessed (in reports)")
     s.add_argument("--no-avatars", action="store_true", help="do not download/embed profile pictures")
+    s.add_argument("--subject", choices=["self", "organisation", "public", "private", "unknown"], default=None,
+                   help="who the target is; guards sensitive steps such as profile-picture comparison (default: from "
+                        "--case, else unknown)")
+    s.add_argument("--case", metavar="DIR", help="case folder: purpose and subject come from its meta.json; without -o "
+                                                 "the report is saved there as NN-<command>-<target>.json")
     s.add_argument("--org", default="", metavar="NAME",
                    help="domain scans: organisation name for employee discovery (default: the website's name)")
     s.add_argument("--scrape-search", action="store_true",
@@ -164,6 +169,39 @@ def build_parser() -> argparse.ArgumentParser:
                     help="output file(s): .html .json .md .csv .graphml")
     mg.add_argument("--title", help="case title (default: first report's target)")
 
+    cs = sub.add_parser("case", parents=[common], help="document a case: purpose, subject, authorisation, retention")
+    csub = cs.add_subparsers(dest="case_action", metavar="ACTION")
+    csub.required = True
+    ci = csub.add_parser("init", help="write meta.json for a case folder (do this before the first scan)")
+    ci.add_argument("dir")
+    ci.add_argument("--purpose", required=True, help="why the target is researched")
+    ci.add_argument("--subject", required=True, choices=["self", "organisation", "public", "private", "unknown"])
+    ci.add_argument("--authorisation", default="", help="engagement, ticket or letter reference, or own data")
+    ci.add_argument("--legal-basis", default="", help="e.g. GDPR Art. 6(1)(f) legitimate interest")
+    ci.add_argument("--lia", default="", help="legitimate-interest assessment notes")
+    ci.add_argument("--retention", type=int, default=90, metavar="DAYS", help="delete after N days (0 = keep; default 90)")
+    ci.add_argument("--notice", default="", help="Art. 14 information status")
+    ci.add_argument("--title", default="")
+    ci.add_argument("--force", action="store_true", help="replace an existing meta.json")
+    cshow = csub.add_parser("show", help="print a case's meta.json")
+    cshow.add_argument("dir")
+
+    pr = sub.add_parser("prune", parents=[common], help="delete cases whose retention date has passed")
+    pr.add_argument("--cases", default="cases", metavar="DIR")
+    pr.add_argument("--yes", action="store_true", help="really delete (default: only list)")
+
+    df = sub.add_parser("diff", parents=[common], help="what changed between two JSON reports of the same target")
+    df.add_argument("old")
+    df.add_argument("new")
+    df.add_argument("--format", default="text", choices=["text", "json"])
+
+    vr = sub.add_parser("verify-report", parents=[common],
+                        help="check a written report against its case: unsupported links, over-claims, credentials")
+    vr.add_argument("report", help="Markdown/text report")
+    vr.add_argument("--case", required=True, metavar="CASE.json", help="the merged case JSON")
+    vr.add_argument("--allow-url", action="append", default=[], metavar="URL",
+                    help="reference URLs that are not evidence (e.g. guidance links); repeatable")
+
     co = sub.add_parser("console", parents=[common], help="open the multi-case web console (switch between cases)")
     co.add_argument("--cases", default="cases", metavar="DIR",
                     help="folder with one sub-folder per case (default ./cases)")
@@ -233,6 +271,7 @@ def _options(args: argparse.Namespace) -> ScanOptions:
         max_resolve=args.max_resolve, max_enrich_ips=args.max_enrich_ips, max_pivot=args.max_pivot,
         crawl_pages=args.crawl_pages, module_timeout=args.module_timeout, scrape_search=args.scrape_search,
         person=hints, purpose=args.purpose, avatars=not args.no_avatars, org_name=args.org,
+        subject=args.subject or "unknown",
     )
 
 
@@ -268,6 +307,19 @@ async def _scan(args: argparse.Namespace, console: Console) -> int:
         return 2
     cfg = load_config(args.config)
     options = _options(args)
+    if args.case:
+        from echoint.casemeta import load_meta
+
+        meta = load_meta(args.case)
+        if meta is None:
+            console.print(f"[yellow]note:[/yellow] {escape(args.case)} has no meta.json - document the case with "
+                          f"`echoint case init {escape(args.case)} --purpose ... --subject ...`")
+        else:
+            options.purpose = options.purpose or meta.purpose
+            if args.subject is None:
+                options.subject = meta.subject
+        if not args.output:
+            args.output = [str(_next_case_file(Path(args.case), args.command, target))]
     if ttype is not TargetType.PERSON and options.person.any() and args.command not in ("investigate",):
         if any((options.person.emails, options.person.usernames, options.person.profiles)):
             console.print("[yellow]note:[/yellow] person hints are only used for person targets")
@@ -307,6 +359,89 @@ async def _scan(args: argparse.Namespace, console: Console) -> int:
         print_report(console, report, max_rows=0 if args.all_rows else 40)
     _emit_outputs(console, report, args.output, target, args.json)
     return 0
+
+
+def _next_case_file(folder: Path, command: str, target: str) -> Path:
+    used = [int(p.name[:2]) for p in folder.glob("[0-9][0-9]-*.json")] if folder.is_dir() else []
+    slug = "".join(c if c.isalnum() else "-" for c in target.lower()).strip("-")[:40]
+    return folder / f"{(max(used) + 1 if used else 1):02d}-{command}-{slug}.json"
+
+
+def _case_cmd(args: argparse.Namespace, console: Console) -> int:
+    from echoint.casemeta import init_case, load_meta
+
+    if args.case_action == "init":
+        path = init_case(args.dir, title=args.title or "", purpose=args.purpose, subject=args.subject,
+                         authorisation=args.authorisation, legal_basis=args.legal_basis, lia=args.lia,
+                         retention_days=args.retention or None, notice=args.notice, force=args.force)
+        console.print(f"case documented: {escape(str(path))}")
+        return 0
+    meta = load_meta(args.dir)
+    if meta is None:
+        console.print(f"[red]error:[/red] no meta.json in {escape(args.dir)}")
+        return 2
+    for k, v in meta.to_dict().items():
+        console.print(f"[bold]{k:14}[/bold] {escape(str(v)) if v else '[dim]-[/dim]'}")
+    if meta.expired():
+        console.print("[yellow]retention expired - `echoint prune` would delete this case[/yellow]")
+    return 0
+
+
+def _prune_cmd(args: argparse.Namespace, console: Console) -> int:
+    from echoint.casemeta import expired_cases, prune
+
+    expired = expired_cases(args.cases)
+    if not expired:
+        console.print("no case past its retention date")
+        return 0
+    for folder, meta in expired:
+        verb = "deleting" if args.yes else "expired"
+        console.print(f"{verb}: {escape(str(folder))} (retain until {meta.retain_until})")
+    removed = prune(args.cases, apply=args.yes)
+    if not args.yes:
+        console.print(f"[yellow]{len(removed)} case(s) expired - run again with --yes to delete them[/yellow]")
+    return 0
+
+
+def _diff_cmd(args: argparse.Namespace, console: Console) -> int:
+    import json as _json
+
+    from echoint.diff import diff_reports
+
+    d = diff_reports(load_report(args.old), load_report(args.new))
+
+    def row(f):
+        return {"kind": f.kind, "value": f.value, "severity": f.severity, "target": f.target}
+
+    if args.format == "json":
+        print(_json.dumps({"added": [row(f) for f in d["added"]], "removed": [row(f) for f in d["removed"]],
+                           "changed": [{**row(c["finding"]), "severity_was": c["severity"][0],
+                                        "confidence": list(c["confidence"])} for c in d["changed"]],
+                           "relations_added": [r.to_dict() for r in d["relations_added"]],
+                           "relations_removed": [r.to_dict() for r in d["relations_removed"]]}, indent=2))
+        return 0
+    for label, items in (("+", d["added"]), ("-", d["removed"])):
+        for f in items:
+            suffix = f"  ({f.target})" if f.target else ""
+            print(f"{label} [{f.severity:8}] {f.kind:12} {f.value}{suffix}")
+    for c in d["changed"]:
+        f = c["finding"]
+        print(f"~ {f.kind:12} {f.value}: severity {c['severity'][0]} -> {c['severity'][1]}, "
+              f"confidence {c['confidence'][0] or '-'} -> {c['confidence'][1] or '-'}")
+    print(f"-- {len(d['added'])} added, {len(d['removed'])} removed, {len(d['changed'])} changed, "
+          f"{len(d['relations_added'])} new / {len(d['relations_removed'])} gone relations", file=sys.stderr)
+    return 0
+
+
+def _verify_cmd(args: argparse.Namespace, console: Console) -> int:
+    from echoint.verify import verify
+
+    text = Path(args.report).read_text(encoding="utf-8")
+    issues = verify(text, load_report(args.case), allow_urls=args.allow_url)
+    for i in issues:
+        print(i)
+    print(f"-- {len(issues)} issue(s)" if issues else "-- report checks out against the case", file=sys.stderr)
+    return 1 if issues else 0
 
 
 def _show(args: argparse.Namespace, console: Console) -> int:
@@ -552,6 +687,14 @@ def main(argv: list[str] | None = None) -> int:
             return _install_skill(args, console)
         if args.command == "console":
             return _console_cmd(args, console)
+        if args.command == "case":
+            return _case_cmd(args, console)
+        if args.command == "prune":
+            return _prune_cmd(args, console)
+        if args.command == "diff":
+            return _diff_cmd(args, console)
+        if args.command == "verify-report":
+            return _verify_cmd(args, console)
         if args.command == "password":
             return asyncio.run(_password(args, console))
         if args.command == "sources":
@@ -567,7 +710,7 @@ def main(argv: list[str] | None = None) -> int:
         console.print(f"[red]error:[/red] {escape(str(exc))}")
         return 2
     except (ValueError, KeyError) as exc:
-        if args.command in ("show", "merge"):  # malformed or non-ECHOINT JSON
+        if args.command in ("show", "merge", "diff", "verify-report"):  # malformed or non-ECHOINT JSON
             console.print(f"[red]error:[/red] not a valid ECHOINT JSON report ({escape(str(exc))})")
             return 2
         raise

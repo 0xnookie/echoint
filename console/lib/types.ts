@@ -23,6 +23,8 @@ export interface RelationRow {
   c: Confidence;
   e: string;        // evidence
   x: boolean;       // explicit (not derived from findings)
+  w?: string;       // validity window: "2019-07 - 2025-07", "since 2026-01", "as of 2026-11"
+  rt?: string;      // role type: registered | self-described
 }
 
 export interface GraphNode {
@@ -50,7 +52,24 @@ export interface ModuleRow {
 }
 
 export interface IdentityAvatar { img: string; site: string; conf: Confidence; label: string }
-export interface IdentityOrg { name: string; rel: string; role: string; conf: Confidence; ev: string }
+export interface IdentityOrg { name: string; rel: string; role: string; conf: Confidence; ev: string; rt?: string; w?: string }
+
+export interface CaseMeta {
+  title: string;
+  purpose: string;
+  subject: string;
+  authorisation: string;
+  legal_basis: string;
+  lia: string;
+  retain_until: string;
+  notice: string;
+  created: string;
+  expired: boolean;
+}
+
+export interface ChangeRow { k: string; v: string; d: string; s: Severity; t: string; was?: Severity; conf?: [string, string] }
+
+export interface CaseChanges { from: string; to: string; added: ChangeRow[]; removed: ChangeRow[]; changed: ChangeRow[] }
 
 /** Credential exposure: facts only (never passwords or hashes). */
 export type ExposureKind = "" | "stolen" | "plaintext" | "weak hash" | "password" | "token" | "strong hash" | "hint";
@@ -107,6 +126,8 @@ export interface CaseView {
   };
   archive: { years: string[]; first: string | null; last: string | null } | null;
   people?: { rows: PersonRow[]; pattern: string; domain: string };
+  meta?: CaseMeta | null;
+  changes?: CaseChanges | null;
   credentials?: CredentialRow[];
   kinds: { k: string; t: string; n: number }[];
   kindTitles: Record<string, string>;
@@ -129,6 +150,10 @@ export interface CaseEntry {
   face?: string;
   scans?: number;
   error?: string;
+  subject?: string;
+  retain_until?: string;
+  expired?: boolean;
+  changes?: number | null;
 }
 
 export interface Manifest {

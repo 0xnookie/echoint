@@ -99,6 +99,34 @@ def _name_regex(first: str, last: str) -> re.Pattern[str]:
     return re.compile(rf"(?<![a-z]){f}\s+(?:[a-z]\.?\s+){{0,2}}{l}(?![a-z])|(?<![a-z]){l},\s*{f}(?![a-z])")
 
 
+def provenance(url: str, page: str) -> dict[str, str]:
+    """Where and when a page-based fact was read, and a SHA-256 of the page text to prove what it said."""
+    import hashlib
+    import time as _time
+
+    return {"url": url, "sha256": hashlib.sha256(page_text(page).encode("utf-8")).hexdigest(),
+            "retrieved": _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime())}
+
+
+_SALUTATION = r"(?:Herrn?|Frau|Mr\.?|Mrs\.?|Ms\.?|Dr\.?|Prof\.?|Mevrouw|Meneer|Dhr\.?|Mevr\.?)"
+
+
+def surname_mentions(text: str, last: str, limit: int = 3) -> list[str]:
+    """Snippets where only the surname appears with a salutation ('Herr Mustermann', 'Mr Doe')."""
+    if not last or len(last) < 3:
+        return []
+    variants = {last, fold(last)}
+    out: list[str] = []
+    for v in variants:
+        for m in re.finditer(_SALUTATION + r"\s+" + re.escape(v) + r"(?![\w-])", text):
+            snip = " ".join(text[max(0, m.start() - 80): m.end() + 80].split())
+            if snip not in out:
+                out.append(snip)
+            if len(out) >= limit:
+                return out
+    return out
+
+
 def find_mentions(text: str, first: str, last: str, window: int = 120) -> list[Mention]:
     """Locate the person's name in page text and describe each occurrence.
 

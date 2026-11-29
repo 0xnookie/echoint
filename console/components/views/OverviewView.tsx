@@ -88,6 +88,23 @@ export function OverviewView({ v }: { v: CaseView }) {
     <>
       <PageHeader crumb={`echoint / ${v.type} / ${v.target.toLowerCase()}`} title={v.target} img={face?.img} purpose={v.purpose}
         sub={`${v.type} footprint · ${v.findings.length} findings · ${v.graph.nodes.length} entities · ${v.relations.length} relations · exposure ${v.score}/100`} />
+      {v.meta && (
+        <div className="mt-1.5 flex flex-wrap gap-x-4 font-mono text-[12.5px] text-faint">
+          <span>subject: {v.meta.subject}</span>
+          {v.meta.authorisation && <span>authorisation: {v.meta.authorisation}</span>}
+          {v.meta.legal_basis && <span>legal basis: {v.meta.legal_basis}</span>}
+          {v.meta.retain_until && (
+            <span className={v.meta.expired ? "text-red-500" : ""}>
+              {v.meta.expired ? `retention expired ${v.meta.retain_until} - run echoint prune` : `keep until ${v.meta.retain_until}`}
+            </span>
+          )}
+        </div>
+      )}
+      {v.changes && (v.changes.added.length > 0 || v.changes.removed.length > 0) && (
+        <Link href="/changes/" className="mt-3 inline-flex items-center gap-2 font-mono text-[13px] text-muted hover:text-fg">
+          {v.changes.added.length} new · {v.changes.removed.length} gone since the scan of {v.changes.from} →
+        </Link>
+      )}
       <div className="my-7 flex flex-wrap gap-3">
         <Link href="/graph/" className="inline-flex h-[42px] items-center rounded-full bg-brand px-5 font-medium text-brand-fg">Open entity graph</Link>
         <Link href="/findings/" className="inline-flex h-[42px] items-center rounded-full border border-line px-5 font-medium hover:border-fg/30">All findings</Link>

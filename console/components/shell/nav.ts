@@ -1,5 +1,5 @@
 import {
-  Cpu, FolderKanban, UsersRound, Globe, LayoutDashboard, ListChecks, Server, Share2, ShieldAlert, UserRound, Waypoints,
+  Cpu, FolderKanban, GitCompareArrows, UsersRound, Globe, LayoutDashboard, ListChecks, Server, Share2, ShieldAlert, UserRound, Waypoints,
   type LucideIcon,
 } from "lucide-react";
 import { GROUPS, PERSON_LIKE } from "@/lib/theme";
@@ -32,6 +32,9 @@ export const NAV: NavItem[] = [
   { href: "/infrastructure/", label: "Infrastructure", icon: Server, group: "EVIDENCE", count: (v) => inGroup(v, "infrastructure"),
     show: (v) => inGroup(v, "infrastructure") > 0 },
   { href: "/web/", label: "Web & archives", icon: Globe, group: "EVIDENCE", count: (v) => inGroup(v, "web"), show: (v) => inGroup(v, "web") > 0 },
+  { href: "/changes/", label: "Changes", icon: GitCompareArrows, group: "EVIDENCE",
+    count: (v) => (v.changes ? v.changes.added.length + v.changes.removed.length + v.changes.changed.length : 0),
+    tone: (v) => (v.changes?.added.some((r) => r.s === "critical" || r.s === "high") ? "hot" : ""), show: (v) => !!v.changes },
   { href: "/relationships/", label: "Relationships", icon: Waypoints, group: "EVIDENCE", count: (v) => v.relations.length },
   { href: "/modules/", label: "Modules", icon: Cpu, group: "RUN", count: (v) => v.modules.length,
     tone: (v) => (v.modules.some((m) => m.st === "error" || m.st === "timeout") ? "" : "ok") },

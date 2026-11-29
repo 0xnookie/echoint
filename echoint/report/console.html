@@ -397,7 +397,7 @@ function vTable(title,crumb,base){const v=$("#view");const crit=base.filter(f=>f
 function vIdentity(){const v=$("#view");const id=D.identity;const best=face();
  v.append(head("echoint / identity",D.target,id.accounts+" accounts · "+id.orgs.length+" organisations · "+id.emails.length+" emails",best&&best.img));
  if(id.orgs.length||id.emails.length||id.locations.length){
-  const orgs=h("div",{cls:"rows"},id.orgs.map(o=>h("div",{},h("div",{cls:"grow"},h("div",{cls:"fv"},o.name),h("div",{cls:"fd"},(o.role?o.role+" · ":"")+o.rel+(o.ev?" · "+o.ev:""))),confPill(o.conf))));
+  const orgs=h("div",{cls:"rows"},id.orgs.map(o=>h("div",{},h("div",{cls:"grow"},h("div",{cls:"fv"},o.name),h("div",{cls:"fd"},(o.role?o.role+" · ":"")+o.rel+(o.w?" · "+o.w:"")+(o.ev?" · "+o.ev:"")+(o.rt?" · "+o.rt+" role":""))),confPill(o.conf))));
   const em=h("div",{cls:"rows"},id.emails.map(e=>h("div",{},h("div",{cls:"grow mono"},e.v),confPill(e.c))).concat(id.locations.map(l=>h("div",{},h("div",{cls:"grow"},"📍 "+l)))));
   v.append(h("div",{cls:"grid g2",style:"margin:26px 0 22px"},panel("Organisations & roles",id.orgs.length+"",id.orgs.length?orgs:h("div",{cls:"empty"},"none")),panel("Emails & locations","",(id.emails.length||id.locations.length)?em:h("div",{cls:"empty"},"none"))))}
  const accts=F.filter(f=>(f.k==="account"||f.k==="profile")&&matchQ(f)).sort((a,b)=>(CONF[b.c]||0)-(CONF[a.c]||0)||(a.t?1:0)-(b.t?1:0));
@@ -413,7 +413,7 @@ function vRelations(){const v=$("#view");v.append(head("echoint / relationships"
   h("select",{cls:"sel",onchange:e=>{state.minConf=e.target.value;render()}},[["","Any confidence"],["medium","Medium+"],["high","High+"]].map(([val,t])=>{const o=h("option",{value:val},t);if(state.minConf===val)o.selected=true;return o})));
  v.append(tg);const q=state.q.toLowerCase();
  const rows=D.relations.filter(r=>(!state.explicitOnly||r.x)&&(!state.minConf||CONF[r.c]>=CONF[state.minConf])&&(!q||(r.s+r.r+r.d+r.e).toLowerCase().includes(q)));
- const tb=h("tbody",{},rows.slice(0,800).map(r=>h("tr",{},h("td",{},entity(r.s)),h("td",{cls:"mono muted",style:"white-space:nowrap"},r.r),h("td",{},entity(r.d)),h("td",{},confPill(r.c)),h("td",{cls:"fd",style:"margin:0"},r.e||(r.x?"":"derived from findings")))));
+ const tb=h("tbody",{},rows.slice(0,800).map(r=>h("tr",{},h("td",{},entity(r.s)),h("td",{cls:"mono muted",style:"white-space:nowrap"},r.r,(r.w||r.rt)?h("div",{cls:"faint",style:"font-size:11.5px"},[r.w,r.rt?r.rt+" role":""].filter(Boolean).join(" · ")):null),h("td",{},entity(r.d)),h("td",{},confPill(r.c)),h("td",{cls:"fd",style:"margin:0"},r.e||(r.x?"":"derived from findings")))));
  v.append(h("section",{cls:"panel flat fade"},h("div",{cls:"tbl-wrap"},h("table",{},h("thead",{},h("tr",{},["From","Relation","To","Confidence","Evidence"].map(t=>h("th",{},t)))),tb)),h("div",{cls:"more"},"Showing "+Math.min(rows.length,800)+" of "+rows.length,"")))}
 function vModules(){const v=$("#view");const err=D.modules.filter(m=>m.st==="error"||m.st==="timeout").length;
  v.append(head("echoint / modules","Modules",D.modules.length+" modules · "+err+" failed · "+D.modules.filter(m=>m.st==="skipped").length+" skipped · "+D.duration+"s"));

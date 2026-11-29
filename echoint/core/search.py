@@ -1,6 +1,8 @@
 """Web search providers.
 
-API providers (Brave, Google Programmable Search, SerpAPI) are reliable and used when a key is configured.
+API providers (Brave, Serper, SerpAPI, Exa, Tavily, a SearXNG instance) are reliable and used when configured.
+Google's Programmable Search JSON API is kept for existing keys only: it takes no new customers and shuts
+down on 2027-01-01. Bing's search APIs were retired in August 2025.
 HTML scraping of Bing/DuckDuckGo is opt-in: both engines serve CAPTCHAs or deliberately irrelevant
 ("poisoned") results to scripted clients, so scraped results are always filtered for relevance.
 """
@@ -105,6 +107,65 @@ class SerpApi(Provider):
                 for r in (data or {}).get("organic_results", [])]
 
 
+def _strip_site(query: str) -> tuple[str, list[str]]:
+    """Providers without a ``site:`` operator take domains as a filter instead."""
+    sites = re.findall(r"\bsite:([^\s)]+)", query)
+    rest = re.sub(r"\s*\bsite:[^\s)]+", "", query).strip()
+    return rest, [s.split("/", 1)[0] for s in sites]
+
+
+class Serper(Provider):
+    """Google results via serper.dev: 2,500 free queries at signup, then about $1 per 1,000."""
+
+    name = "serper"
+    key_names = ("serper",)
+
+    async def search(self, ctx, query, count):
+        resp = await ctx.http.post("https://google.serper.dev/search", json={"q": query, "num": min(count, 100)},
+                                   headers={"X-API-KEY": ctx.config.key("serper") or "", "Content-Type": "application/json"})
+        data = ctx.http.check(resp).json()
+        return [SearchResult(_clean(r.get("title", "")), r.get("link", ""), _clean(r.get("snippet", "")), self.name)
+                for r in (data or {}).get("organic", [])]
+
+
+class Exa(Provider):
+    """Exa neural/keyword search. ``site:`` becomes an includeDomains filter."""
+
+    name = "exa"
+    key_names = ("exa",)
+
+    async def search(self, ctx, query, count):
+        text, domains = _strip_site(query)
+        body = {"query": text, "numResults": min(count, 25), "type": "auto",
+                "contents": {"text": {"maxCharacters": 300}}}
+        if domains:
+            body["includeDomains"] = domains
+        resp = await ctx.http.post("https://api.exa.ai/search", json=body,
+                                   headers={"x-api-key": ctx.config.key("exa") or "", "Content-Type": "application/json"})
+        data = ctx.http.check(resp).json()
+        return [SearchResult(_clean(r.get("title") or ""), r.get("url", ""), _clean(r.get("text") or "")[:300], self.name)
+                for r in (data or {}).get("results", [])]
+
+
+class Tavily(Provider):
+    """Tavily search: 1,000 free credits a month. ``site:`` becomes an include_domains filter."""
+
+    name = "tavily"
+    key_names = ("tavily",)
+
+    async def search(self, ctx, query, count):
+        text, domains = _strip_site(query)
+        body = {"query": text, "max_results": min(count, 20), "search_depth": "basic"}
+        if domains:
+            body["include_domains"] = domains
+        resp = await ctx.http.post("https://api.tavily.com/search", json=body,
+                                   headers={"Authorization": f"Bearer {ctx.config.key('tavily') or ''}",
+                                            "Content-Type": "application/json"})
+        data = ctx.http.check(resp).json()
+        return [SearchResult(_clean(r.get("title", "")), r.get("url", ""), _clean(r.get("content", ""))[:300], self.name)
+                for r in (data or {}).get("results", [])]
+
+
 class SearXNG(Provider):
     """A SearXNG metasearch instance (self-hosted recommended): free, no key, aggregates many engines.
 
@@ -176,7 +237,9 @@ class DuckDuckGoScrape(Provider):
         return out
 
 
-PROVIDERS: list[Provider] = [Brave(), GoogleCSE(), SerpApi(), SearXNG(), BingScrape(), DuckDuckGoScrape()]
+# order = preference; Google CSE last among the APIs because it is being shut down
+PROVIDERS: list[Provider] = [Brave(), Serper(), SerpApi(), SearXNG(), Exa(), Tavily(), GoogleCSE(),
+                             BingScrape(), DuckDuckGoScrape()]
 
 
 def configured_providers(ctx: "Context", allow_scrape: bool) -> list[Provider]:

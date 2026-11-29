@@ -16,7 +16,8 @@ import json
 import mimetypes
 import re
 import threading
-from dataclasses import dataclass
+import time
+from dataclasses import dataclass, field
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
@@ -24,6 +25,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
+from echoint.casemeta import META, load_meta
 from echoint.core.graph import build_graph
 from echoint.core.models import ScanReport
 
@@ -52,10 +54,12 @@ class CaseSource:
     id: str
     path: Path            # folder or single file
     files: list[Path]     # report files making up the case
+    scans: list[Path] = field(default_factory=list)   # individual scan reports (for "what changed")
 
     @property
     def mtime(self) -> float:
-        return max((f.stat().st_mtime for f in self.files if f.exists()), default=0.0)
+        extra = [self.path / META] if self.path.is_dir() else []
+        return max((f.stat().st_mtime for f in [*self.files, *self.scans, *extra] if f.exists()), default=0.0)
 
 
 def discover(root: Path) -> list[CaseSource]:
@@ -65,25 +69,54 @@ def discover(root: Path) -> list[CaseSource]:
     if not root.is_dir():
         return out
 
-    def add(cid: str, path: Path, reports: list[Path]) -> None:
+    def add(cid: str, path: Path, reports: list[Path], scans: list[Path] | None = None) -> None:
         base, n = cid, 2
         while cid in seen:
             cid, n = f"{base}-{n}", n + 1
         seen.add(cid)
-        out.append(CaseSource(cid, path, reports))
+        out.append(CaseSource(cid, path, reports, scans or []))
 
     for entry in sorted(root.iterdir(), key=lambda p: p.name.lower()):
         if entry.is_dir() and not entry.name.startswith("."):
             case_file = entry / "case.json"
+            scans = sorted(p for p in entry.glob("*.json") if p.name not in ("case.json", META) and _load(p))
             if case_file.is_file() and _load(case_file):
-                add(slug(entry.name), entry, [case_file])
+                add(slug(entry.name), entry, [case_file], scans)
                 continue
-            reports = sorted(p for p in entry.glob("*.json") if _load(p))
-            if reports:
-                add(slug(entry.name), entry, reports)
+            if scans:
+                add(slug(entry.name), entry, scans, scans)
         elif entry.is_file() and entry.suffix == ".json" and _load(entry):
             add(slug(entry.stem), entry, [entry])
     return out
+
+
+def changes(src: CaseSource) -> dict | None:
+    """What the newest scan of the case's main target added, removed or changed versus the previous one."""
+    from echoint.diff import diff_reports
+    from echoint.report.common import detail, label
+
+    scans = []
+    for f in src.scans:
+        try:
+            scans.append(ScanReport.from_dict(json.loads(f.read_text(encoding="utf-8"))))
+        except (OSError, ValueError, KeyError):
+            continue
+    if len(scans) < 2:
+        return None
+    main = (scans[0].target, scans[0].target_type)
+    same = sorted((r for r in scans if (r.target, r.target_type) == main), key=lambda r: r.started)
+    if len(same) < 2:
+        return None
+    d = diff_reports(same[-2], same[-1])
+
+    def row(f) -> dict:
+        return {"k": f.kind, "v": label(f)[:300], "d": detail(f)[:300], "s": f.severity, "t": f.target or ""}
+
+    stamp = lambda t: time.strftime("%Y-%m-%d %H:%M", time.gmtime(t))  # noqa: E731
+    return {"from": stamp(d["from"]), "to": stamp(d["to"]), "added": [row(f) for f in d["added"][:500]],
+            "removed": [row(f) for f in d["removed"][:500]],
+            "changed": [{**row(c["finding"]), "was": c["severity"][0], "conf": list(c["confidence"])}
+                        for c in d["changed"][:300]]}
 
 
 class CaseStore:
@@ -106,6 +139,9 @@ class CaseStore:
         reports = [ScanReport.from_dict(json.loads(f.read_text(encoding="utf-8"))) for f in src.files]
         report = reports[0] if len(reports) == 1 else merge_reports(reports)
         view = build_view(report)
+        meta = load_meta(src.path) if src.path.is_dir() else None
+        view["meta"] = meta.to_dict() | {"expired": meta.expired()} if meta else None
+        view["changes"] = changes(src)
         entry = self._entry(src, report, view)
         with self._lock:
             self._cache[src.id] = (mtime, report, view, entry)
@@ -125,7 +161,11 @@ class CaseStore:
             "findings": len(report.results), "severity": sev, "score": view["score"],
             "entities": len(graph["nodes"]), "relations": len(graph["edges"]),
             "modules": len(report.runs), "partial": partial, "face": face,
-            "scans": len(src.files),
+            "scans": len(src.scans) or len(src.files),
+            "subject": (view.get("meta") or {}).get("subject", ""),
+            "retain_until": (view.get("meta") or {}).get("retain_until", ""),
+            "expired": bool((view.get("meta") or {}).get("expired")),
+            "changes": len((view.get("changes") or {}).get("added", [])) if view.get("changes") else None,
         }
 
     def manifest(self) -> dict:

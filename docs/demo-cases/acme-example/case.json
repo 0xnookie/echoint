@@ -3,19 +3,19 @@
   "version": "1.2.0",
   "target": "acme.example",
   "target_type": "domain",
-  "started": "2026-11-20T17:07:47Z",
+  "started": "2026-11-20T21:31:10Z",
   "duration_seconds": 51.0,
   "options": {
     "purpose": "Demo case - external footprint of ACME (fictional)"
   },
   "summary": {
-    "total": 39,
+    "total": 41,
     "by_kind": {
       "issue": 2,
       "stealer": 2,
       "breach": 4,
       "person": 7,
-      "organization": 1,
+      "organization": 3,
       "email": 5,
       "subdomain": 7,
       "ip": 6,
@@ -26,15 +26,15 @@
       "archive": 1
     },
     "by_severity": {
-      "info": 25,
+      "info": 27,
       "low": 1,
       "medium": 7,
       "high": 4,
       "critical": 2
     },
     "exposure_score": 100,
-    "entities": 32,
-    "relations": 49
+    "entities": 36,
+    "relations": 58
   },
   "modules": [
     {
@@ -121,6 +121,10 @@
       "sources": [
         "resolve"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "category": "takeover",
         "detail": "CNAME points to a non-existent GitHub Pages site"
@@ -134,6 +138,10 @@
       "sources": [
         "dns"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "category": "email-security"
       }
@@ -145,6 +153,10 @@
       "target": null,
       "sources": [
         "hudsonrock"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
       ],
       "data": {
         "employees": 4,
@@ -158,6 +170,10 @@
       "target": "tom.becker@acme.example",
       "sources": [
         "hudsonrock"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
       ],
       "data": {
         "date_compromised": "2025-12-03",
@@ -173,6 +189,10 @@
       "target": "jane.doe@acme.example",
       "sources": [
         "hibp"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
       ],
       "data": {
         "title": "Example Forum",
@@ -193,6 +213,10 @@
       "sources": [
         "hibp"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "title": "Example Forum",
         "breach_date": "2019-08-14",
@@ -212,6 +236,10 @@
       "sources": [
         "xposedornot"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "title": "PrintShop2021",
         "breach_date": "2021-02-01",
@@ -230,6 +258,10 @@
       "sources": [
         "hibp"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "title": "Newsletter Tool",
         "breach_date": "2023-04-02",
@@ -246,6 +278,10 @@
       "target": null,
       "sources": [
         "employees"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
       ],
       "data": {
         "role": "Marketing",
@@ -267,6 +303,10 @@
       "target": null,
       "sources": [
         "employees"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
       ],
       "data": {
         "role": "Head of Sales",
@@ -290,6 +330,10 @@
       "sources": [
         "employees"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "role": "Head of Platform",
         "status": "current",
@@ -312,6 +356,10 @@
       "sources": [
         "employees"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "role": "Senior Developer",
         "status": "former",
@@ -333,6 +381,10 @@
       "sources": [
         "employees"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "role": "Projektmanagerin",
         "status": "former",
@@ -353,6 +405,10 @@
       "target": null,
       "sources": [
         "employees"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
       ],
       "data": {
         "role": "Geschäftsführer",
@@ -376,6 +432,10 @@
       "sources": [
         "employees"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "role": "DevOps Engineer",
         "status": "current",
@@ -391,14 +451,64 @@
     },
     {
       "kind": "organization",
+      "value": "ACME Digital GmbH",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "org-profile"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "legal_name": "ACME Digital GmbH",
+        "register": "Amtsgericht Musterstadt HRB 9876",
+        "status": "former",
+        "first_seen": "2014-03",
+        "last_seen": "2021-06",
+        "context": "earlier operator of acme-digital.example (archived imprints)"
+      }
+    },
+    {
+      "kind": "organization",
       "value": "ACME GmbH",
       "severity": "info",
       "target": null,
       "sources": [
-        "employees"
+        "employees",
+        "org-profile"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
       ],
       "data": {
-        "domain": "acme.example"
+        "domain": "acme.example",
+        "legal_name": "ACME GmbH",
+        "register": "Amtsgericht Musterstadt HRB 12345",
+        "vat": "DE000000000",
+        "jurisdiction": "de",
+        "status": "current",
+        "first_seen": "2021-09",
+        "last_seen": "2026-11",
+        "imprint": "https://acme.example/impressum"
+      }
+    },
+    {
+      "kind": "organization",
+      "value": "Example Holding B.V.",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "org-profile"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "context": "parent named in the imprint"
       }
     },
     {
@@ -408,6 +518,10 @@
       "target": null,
       "sources": [
         "email-pivot"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
       ],
       "data": {
         "exposed": true
@@ -421,6 +535,10 @@
       "sources": [
         "email-pivot"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "exposed": true
       }
@@ -432,6 +550,10 @@
       "target": null,
       "sources": [
         "email-pivot"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
       ],
       "data": {
         "exposed": true
@@ -445,6 +567,10 @@
       "sources": [
         "email-pivot"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "exposed": true
       }
@@ -457,6 +583,10 @@
       "sources": [
         "crawl"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "role_address": true
       }
@@ -468,6 +598,10 @@
       "target": null,
       "sources": [
         "crtsh"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
       ],
       "data": {
         "ips": [
@@ -484,6 +618,10 @@
       "sources": [
         "crtsh"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "ips": [
           "203.0.113.11"
@@ -499,6 +637,10 @@
       "sources": [
         "crtsh"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "ips": [],
         "resolved": false
@@ -511,6 +653,10 @@
       "target": null,
       "sources": [
         "crtsh"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
       ],
       "data": {
         "ips": [
@@ -527,6 +673,10 @@
       "sources": [
         "crtsh"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "ips": [
           "203.0.113.14"
@@ -541,6 +691,10 @@
       "target": null,
       "sources": [
         "crtsh"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
       ],
       "data": {
         "ips": [
@@ -557,6 +711,10 @@
       "sources": [
         "crtsh"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "ips": [
           "203.0.113.10"
@@ -571,6 +729,10 @@
       "target": null,
       "sources": [
         "resolve"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
       ],
       "data": {
         "hostnames": [
@@ -587,6 +749,10 @@
       "sources": [
         "resolve"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "hostnames": [
           "mail.acme.example"
@@ -601,6 +767,10 @@
       "target": null,
       "sources": [
         "resolve"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
       ],
       "data": {
         "hostnames": [
@@ -617,6 +787,10 @@
       "sources": [
         "resolve"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "hostnames": [
           "shop.acme.example"
@@ -631,6 +805,10 @@
       "target": null,
       "sources": [
         "resolve"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
       ],
       "data": {
         "hostnames": [
@@ -647,6 +825,10 @@
       "sources": [
         "resolve"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "hostnames": [
           "jira.acme.example"
@@ -662,6 +844,10 @@
       "sources": [
         "ip-enrich"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "ip": "203.0.113.12"
       }
@@ -673,6 +859,10 @@
       "target": null,
       "sources": [
         "ip-enrich"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
       ],
       "data": {
         "ips": [
@@ -688,6 +878,10 @@
       "sources": [
         "wayback"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "category": "sensitive-file",
         "first_seen": "2021-03-02"
@@ -701,6 +895,10 @@
       "sources": [
         "dns"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "category": "email",
         "evidence": "MX"
@@ -713,6 +911,10 @@
       "target": null,
       "sources": [
         "wayback"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
       ],
       "data": {
         "years_with_captures": [
@@ -728,6 +930,50 @@
   ],
   "relations": [
     {
+      "src": "domain:acme-digital.example",
+      "rel": "redirects_to",
+      "dst": "domain:acme.example",
+      "confidence": "high",
+      "evidence": [
+        "https://acme-digital.example/ -> https://acme.example/"
+      ],
+      "sources": [
+        "org-profile"
+      ],
+      "data": {
+        "as_of": "2026-11"
+      }
+    },
+    {
+      "src": "organization:ACME Digital GmbH",
+      "rel": "operated",
+      "dst": "domain:acme-digital.example",
+      "confidence": "high",
+      "evidence": [
+        "archived imprints 2014-03 - 2021-06"
+      ],
+      "sources": [
+        "org-profile"
+      ],
+      "data": {
+        "valid_from": "2014-03",
+        "valid_to": "2021-06"
+      }
+    },
+    {
+      "src": "organization:ACME Digital GmbH",
+      "rel": "preceded",
+      "dst": "organization:ACME GmbH",
+      "confidence": "medium",
+      "evidence": [
+        "operated acme-digital.example until 2021-06"
+      ],
+      "sources": [
+        "org-profile"
+      ],
+      "data": {}
+    },
+    {
       "src": "organization:ACME GmbH",
       "rel": "has_domain",
       "dst": "domain:acme.example",
@@ -737,6 +983,47 @@
       ],
       "sources": [
         "employees"
+      ],
+      "data": {}
+    },
+    {
+      "src": "organization:ACME GmbH",
+      "rel": "operates",
+      "dst": "domain:acme.example",
+      "confidence": "high",
+      "evidence": [
+        "imprint https://acme.example/impressum"
+      ],
+      "sources": [
+        "org-profile"
+      ],
+      "data": {
+        "valid_from": "2021-09"
+      }
+    },
+    {
+      "src": "organization:ACME GmbH",
+      "rel": "part_of",
+      "dst": "organization:Example Holding B.V.",
+      "confidence": "high",
+      "evidence": [
+        "imprint: part of Example Holding B.V."
+      ],
+      "sources": [
+        "org-profile"
+      ],
+      "data": {}
+    },
+    {
+      "src": "organization:ACME GmbH",
+      "rel": "registered_as",
+      "dst": "registration:Amtsgericht Musterstadt HRB 12345",
+      "confidence": "high",
+      "evidence": [
+        "stated in the imprint"
+      ],
+      "sources": [
+        "org-profile"
       ],
       "data": {}
     },
@@ -827,6 +1114,23 @@
     },
     {
       "src": "person:Max Mustermann",
+      "rel": "officer_of",
+      "dst": "organization:ACME GmbH",
+      "confidence": "high",
+      "evidence": [
+        "named in the imprint as Geschäftsführer"
+      ],
+      "sources": [
+        "org-profile"
+      ],
+      "data": {
+        "role": "Geschäftsführer",
+        "role_type": "registered",
+        "as_of": "2026-11"
+      }
+    },
+    {
+      "src": "person:Max Mustermann",
       "rel": "works_at",
       "dst": "organization:ACME GmbH",
       "confidence": "high",
@@ -863,9 +1167,9 @@
   "graph": {
     "nodes": [
       {
-        "id": "organization:ACME GmbH",
-        "kind": "organization",
-        "label": "ACME GmbH",
+        "id": "domain:acme-digital.example",
+        "kind": "domain",
+        "label": "acme-digital.example",
         "root": false,
         "severity": "info"
       },
@@ -874,6 +1178,34 @@
         "kind": "domain",
         "label": "acme.example",
         "root": true,
+        "severity": "info"
+      },
+      {
+        "id": "organization:ACME Digital GmbH",
+        "kind": "organization",
+        "label": "ACME Digital GmbH",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "organization:ACME GmbH",
+        "kind": "organization",
+        "label": "ACME GmbH",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "organization:Example Holding B.V.",
+        "kind": "organization",
+        "label": "Example Holding B.V.",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "registration:Amtsgericht Musterstadt HRB 12345",
+        "kind": "registration",
+        "label": "Amtsgericht Musterstadt HRB 12345",
+        "root": false,
         "severity": "info"
       },
       {
@@ -1089,6 +1421,50 @@
     ],
     "edges": [
       {
+        "src": "domain:acme-digital.example",
+        "rel": "redirects_to",
+        "dst": "domain:acme.example",
+        "confidence": "high",
+        "evidence": [
+          "https://acme-digital.example/ -> https://acme.example/"
+        ],
+        "sources": [
+          "org-profile"
+        ],
+        "data": {
+          "as_of": "2026-11"
+        }
+      },
+      {
+        "src": "organization:ACME Digital GmbH",
+        "rel": "operated",
+        "dst": "domain:acme-digital.example",
+        "confidence": "high",
+        "evidence": [
+          "archived imprints 2014-03 - 2021-06"
+        ],
+        "sources": [
+          "org-profile"
+        ],
+        "data": {
+          "valid_from": "2014-03",
+          "valid_to": "2021-06"
+        }
+      },
+      {
+        "src": "organization:ACME Digital GmbH",
+        "rel": "preceded",
+        "dst": "organization:ACME GmbH",
+        "confidence": "medium",
+        "evidence": [
+          "operated acme-digital.example until 2021-06"
+        ],
+        "sources": [
+          "org-profile"
+        ],
+        "data": {}
+      },
+      {
         "src": "organization:ACME GmbH",
         "rel": "has_domain",
         "dst": "domain:acme.example",
@@ -1098,6 +1474,47 @@
         ],
         "sources": [
           "employees"
+        ],
+        "data": {}
+      },
+      {
+        "src": "organization:ACME GmbH",
+        "rel": "operates",
+        "dst": "domain:acme.example",
+        "confidence": "high",
+        "evidence": [
+          "imprint https://acme.example/impressum"
+        ],
+        "sources": [
+          "org-profile"
+        ],
+        "data": {
+          "valid_from": "2021-09"
+        }
+      },
+      {
+        "src": "organization:ACME GmbH",
+        "rel": "part_of",
+        "dst": "organization:Example Holding B.V.",
+        "confidence": "high",
+        "evidence": [
+          "imprint: part of Example Holding B.V."
+        ],
+        "sources": [
+          "org-profile"
+        ],
+        "data": {}
+      },
+      {
+        "src": "organization:ACME GmbH",
+        "rel": "registered_as",
+        "dst": "registration:Amtsgericht Musterstadt HRB 12345",
+        "confidence": "high",
+        "evidence": [
+          "stated in the imprint"
+        ],
+        "sources": [
+          "org-profile"
         ],
         "data": {}
       },
@@ -1184,6 +1601,23 @@
           "role": "Projektmanagerin",
           "status": "former",
           "as_of": "2022-09"
+        }
+      },
+      {
+        "src": "person:Max Mustermann",
+        "rel": "officer_of",
+        "dst": "organization:ACME GmbH",
+        "confidence": "high",
+        "evidence": [
+          "named in the imprint as Geschäftsführer"
+        ],
+        "sources": [
+          "org-profile"
+        ],
+        "data": {
+          "role": "Geschäftsführer",
+          "role_type": "registered",
+          "as_of": "2026-11"
         }
       },
       {
@@ -1462,7 +1896,7 @@
         "dst": "organization:ACME GmbH",
         "confidence": "medium",
         "evidence": [
-          "employees"
+          "employees, org-profile"
         ],
         "sources": [
           "derived"
@@ -1554,6 +1988,32 @@
         "confidence": "low",
         "evidence": [
           "employees"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "affiliated_with",
+        "dst": "organization:ACME Digital GmbH",
+        "confidence": "medium",
+        "evidence": [
+          "org-profile"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "affiliated_with",
+        "dst": "organization:Example Holding B.V.",
+        "confidence": "medium",
+        "evidence": [
+          "org-profile"
         ],
         "sources": [
           "derived"

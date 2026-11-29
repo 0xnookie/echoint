@@ -36,7 +36,12 @@ export function RelationshipsView({ v }: { v: CaseView }) {
               {rows.slice(0, 800).map((r, i) => (
                 <tr key={i}>
                   <td className="max-w-[360px]"><Entity id={r.s} colors={v.colors} /></td>
-                  <td className="whitespace-nowrap font-mono text-muted">{r.r}</td>
+                  <td className="whitespace-nowrap font-mono text-muted">
+                    {r.r}
+                    {(r.w || r.rt) && (
+                      <div className="mt-0.5 text-[11.5px] text-faint">{[r.w, r.rt && `${r.rt} role`].filter(Boolean).join(" · ")}</div>
+                    )}
+                  </td>
                   <td className="max-w-[360px]"><Entity id={r.d} colors={v.colors} /></td>
                   <td><ConfPill c={r.c} /></td>
                   <td className="font-mono text-[12.5px] text-faint">{r.e || (r.x ? "" : "derived from findings")}</td>

@@ -84,7 +84,8 @@ def identity(report: ScanReport, graph: dict) -> dict[str, Any]:
                 "organization", "domain"):
             orgs.append({"name": value, "rel": REL_LABELS.get(edge["rel"], edge["rel"]),
                          "role": str(edge["data"].get("role") or edge["data"].get("position") or ""),
-                         "conf": edge["confidence"], "ev": "; ".join(edge["evidence"])[:160]})
+                         "conf": edge["confidence"], "ev": "; ".join(edge["evidence"])[:160],
+                         "rt": str(edge["data"].get("role_type") or ""), "w": window(edge["data"])})
         elif kind == "email":
             emails.append({"v": value, "c": edge["confidence"]})
         elif kind == "location":
@@ -97,6 +98,21 @@ def identity(report: ScanReport, graph: dict) -> dict[str, Any]:
 
 
 _CRED_RELS = ("password_leaked_in", "credentials_stolen_by")
+
+
+def window(d: dict) -> str:
+    """'2019-07 - 2025-07', 'since 2026-01', 'as of 2026-11' from an edge's dates."""
+    a, b = str(d.get("valid_from") or "")[:10], str(d.get("valid_to") or "")[:10]
+    if a and b:
+        return f"{a} - {b}"
+    if a:
+        return f"since {a}"
+    if b:
+        return f"until {b}"
+    as_of = str(d.get("as_of") or "").strip()
+    if as_of in ("", "since"):
+        return ""
+    return as_of if as_of.startswith("since") else f"as of {as_of}"
 
 
 def credentials(report: ScanReport, graph: dict) -> list[dict[str, Any]]:
@@ -188,7 +204,8 @@ def build_view(report: ScanReport) -> dict[str, Any]:
     ranked = key_relations(graph, limit=5000)
     infra = [e2 for e2 in graph["edges"] if e2["rel"] in ("resolves_to", "announced_by", "has_subdomain")]
     rels = [{"s": r["src"], "r": REL_LABELS.get(r["rel"], r["rel"]), "d": r["dst"], "c": r["confidence"],
-             "e": "; ".join(r["evidence"])[:240], "x": r["sources"] != ["derived"]}
+             "e": "; ".join(r["evidence"])[:240], "x": r["sources"] != ["derived"], "w": window(r.get("data") or {}),
+             "rt": str((r.get("data") or {}).get("role_type") or "")}
             for r in (ranked + infra)[:5000]]
 
     archive = None

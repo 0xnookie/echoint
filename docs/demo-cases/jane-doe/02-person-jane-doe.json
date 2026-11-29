@@ -1,0 +1,1259 @@
+{
+  "tool": "ECHOINT",
+  "version": "1.2.0",
+  "target": "Jane Doe",
+  "target_type": "person",
+  "started": "2026-11-29T21:27:38Z",
+  "duration_seconds": 212.05,
+  "options": {
+    "purpose": "Demo case - fictional person and organisations"
+  },
+  "summary": {
+    "total": 22,
+    "by_kind": {
+      "stealer": 1,
+      "breach": 3,
+      "account": 9,
+      "profile": 1,
+      "organization": 3,
+      "location": 1,
+      "email": 1,
+      "url": 2,
+      "info": 1
+    },
+    "by_severity": {
+      "info": 18,
+      "low": 0,
+      "medium": 1,
+      "high": 2,
+      "critical": 1
+    },
+    "exposure_score": 54,
+    "entities": 23,
+    "relations": 23
+  },
+  "modules": [
+    {
+      "name": "person-pages",
+      "status": "ok",
+      "findings": 9,
+      "new": 9,
+      "duration": 4.1,
+      "error": null,
+      "notes": [],
+      "stage": 1
+    },
+    {
+      "name": "person-github",
+      "status": "ok",
+      "findings": 7,
+      "new": 7,
+      "duration": 10.2,
+      "error": null,
+      "notes": [],
+      "stage": 1
+    },
+    {
+      "name": "person-wayback",
+      "status": "ok",
+      "findings": 6,
+      "new": 6,
+      "duration": 61.3,
+      "error": null,
+      "notes": [],
+      "stage": 1
+    },
+    {
+      "name": "person-academic",
+      "status": "ok",
+      "findings": 2,
+      "new": 2,
+      "duration": 1.4,
+      "error": null,
+      "notes": [],
+      "stage": 1
+    },
+    {
+      "name": "person-emails",
+      "status": "ok",
+      "findings": 2,
+      "new": 2,
+      "duration": 22.8,
+      "error": null,
+      "notes": [],
+      "stage": 1
+    },
+    {
+      "name": "person-pivot",
+      "status": "ok",
+      "findings": 14,
+      "new": 14,
+      "duration": 104.0,
+      "error": "pivoted on 3 identifier(s)",
+      "notes": [],
+      "stage": 2
+    },
+    {
+      "name": "avatars",
+      "status": "ok",
+      "findings": 3,
+      "new": 3,
+      "duration": 2.2,
+      "error": null,
+      "notes": [],
+      "stage": 3
+    },
+    {
+      "name": "person-web",
+      "status": "skipped",
+      "findings": 0,
+      "new": 0,
+      "duration": 0,
+      "error": "no web search provider",
+      "notes": [],
+      "stage": 1
+    },
+    {
+      "name": "person-wikidata",
+      "status": "skipped",
+      "findings": 0,
+      "new": 0,
+      "duration": 0,
+      "error": "settings.contact not set",
+      "notes": [],
+      "stage": 1
+    },
+    {
+      "name": "hudsonrock",
+      "status": "timeout",
+      "findings": 1,
+      "new": 1,
+      "duration": 100.0,
+      "error": "timed out after 100s (partial results kept)",
+      "notes": [],
+      "stage": 1
+    }
+  ],
+  "findings": [
+    {
+      "kind": "stealer",
+      "value": "Infostealer infection 2026-08-14",
+      "severity": "critical",
+      "target": "jane.doe@acme.example",
+      "sources": [
+        "hudsonrock (pivot)"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "stealer_family": "Lumma",
+        "operating_system": "Windows 11 Pro",
+        "corporate_services": 7,
+        "user_services": 63
+      }
+    },
+    {
+      "kind": "breach",
+      "value": "Adobe",
+      "severity": "high",
+      "target": "jane.doe@acme.example",
+      "sources": [
+        "xposedornot (pivot)"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "title": "Adobe",
+        "breach_date": "2013-10-04",
+        "accounts": 152445165,
+        "data_classes": [
+          "Email addresses",
+          "Password hints",
+          "Passwords",
+          "Usernames"
+        ]
+      }
+    },
+    {
+      "kind": "breach",
+      "value": "LinkedIn",
+      "severity": "high",
+      "target": "jane.doe@acme.example",
+      "sources": [
+        "xposedornot (pivot)"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "title": "LinkedIn",
+        "breach_date": "2012-05-05",
+        "accounts": 164611595,
+        "data_classes": [
+          "Email addresses",
+          "Passwords"
+        ]
+      }
+    },
+    {
+      "kind": "breach",
+      "value": "Canva",
+      "severity": "medium",
+      "target": "jane.doe@acme.example",
+      "sources": [
+        "xposedornot (pivot)"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "title": "Canva",
+        "breach_date": "2019-05-24",
+        "accounts": 137272116,
+        "data_classes": [
+          "Email addresses",
+          "Names",
+          "Usernames"
+        ]
+      }
+    },
+    {
+      "kind": "account",
+      "value": "https://github.com/janedoe",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "person-github"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "site": "GitHub",
+        "confidence": "high",
+        "evidence": "GitHub user search",
+        "username": "janedoe",
+        "name": "Jane Doe",
+        "company": "@acme-example",
+        "location": "Berlin",
+        "created": "2014-03-02",
+        "followers": 412,
+        "avatar_data": "data:image/png;base64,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"
+      }
+    },
+    {
+      "kind": "account",
+      "value": "https://myspace.com/janedoe",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "person-wayback"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "site": "MySpace",
+        "confidence": "medium",
+        "evidence": "Wayback Machine archive",
+        "username": "janedoe",
+        "first_archived": "2006-11",
+        "last_archived": "2009-02",
+        "title": "Jane Doe (janedoe) on Myspace"
+      }
+    },
+    {
+      "kind": "account",
+      "value": "https://www.instagram.com/jane.doe",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "person-wayback"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "site": "Instagram",
+        "confidence": "medium",
+        "evidence": "Wayback Machine archive",
+        "username": "jane.doe",
+        "first_archived": "2016-04",
+        "last_archived": "2025-09"
+      }
+    },
+    {
+      "kind": "account",
+      "value": "https://www.linkedin.com/in/jane-doe-7f3a21",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "person-wayback"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "site": "LinkedIn",
+        "confidence": "low",
+        "evidence": "Wayback Machine archive",
+        "title": "Jane Doe - Baker - Bread Ltd | LinkedIn",
+        "reasons": [
+          "likely namesake (a stronger match exists)"
+        ]
+      }
+    },
+    {
+      "kind": "account",
+      "value": "https://www.linkedin.com/in/janedoe",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "person-profiles"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "site": "LinkedIn",
+        "confidence": "high",
+        "evidence": "provided by analyst",
+        "title": "Jane Doe - Head of Platform - ACME GmbH | LinkedIn",
+        "avatar_data": "data:image/png;base64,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"
+      }
+    },
+    {
+      "kind": "account",
+      "value": "https://x.com/janedoe_dev",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "person-github"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "site": "Twitter / X",
+        "confidence": "high",
+        "evidence": "linked from GitHub profile",
+        "username": "janedoe_dev"
+      }
+    },
+    {
+      "kind": "account",
+      "value": "https://hub.docker.com/u/janedoe",
+      "severity": "info",
+      "target": "janedoe",
+      "sources": [
+        "accounts (pivot)"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "site": "Docker Hub",
+        "evidence": "live check"
+      }
+    },
+    {
+      "kind": "account",
+      "value": "https://keybase.io/janedoe",
+      "severity": "info",
+      "target": "janedoe",
+      "sources": [
+        "accounts (pivot)"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "site": "Keybase",
+        "evidence": "live check"
+      }
+    },
+    {
+      "kind": "account",
+      "value": "https://news.ycombinator.com/user?id=janedoe",
+      "severity": "info",
+      "target": "janedoe",
+      "sources": [
+        "accounts (pivot)"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "site": "Hacker News",
+        "evidence": "live check"
+      }
+    },
+    {
+      "kind": "profile",
+      "value": "https://gravatar.com/janedoe",
+      "severity": "info",
+      "target": "jane.doe@acme.example",
+      "sources": [
+        "gravatar (pivot)"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "site": "Gravatar",
+        "display_name": "Jane Doe",
+        "location": "Berlin",
+        "avatar_data": "data:image/png;base64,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"
+      }
+    },
+    {
+      "kind": "organization",
+      "value": "ACME GmbH",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "person-pages"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "context": "named on the organisation's website https://acme.example/team",
+        "role": "Head of Platform"
+      }
+    },
+    {
+      "kind": "organization",
+      "value": "Globex AG",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "person-pages"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "context": "archived LinkedIn profile (as of 2019-06)",
+        "role": "Senior Engineer"
+      }
+    },
+    {
+      "kind": "organization",
+      "value": "TU Berlin",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "person-academic"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "type": "education"
+      }
+    },
+    {
+      "kind": "location",
+      "value": "Berlin",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "person-github"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "context": "GitHub profile"
+      }
+    },
+    {
+      "kind": "email",
+      "value": "jane.doe@acme.example",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "person-emails"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "confidence": "high",
+        "context": "name pattern first.last",
+        "verified_by": [
+          "Gravatar profile",
+          "Hunter score 94"
+        ]
+      }
+    },
+    {
+      "kind": "url",
+      "value": "https://acme.example/team",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "person-pages"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "category": "mention",
+        "title": "Team | ACME GmbH",
+        "role": "Head of Platform",
+        "snippet": "Jane Doe · Head of Platform",
+        "confidence": "high",
+        "avatar_data": "data:image/png;base64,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"
+      }
+    },
+    {
+      "kind": "url",
+      "value": "https://speakers.example-conf.dev/jane-doe",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "person-pages"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {
+        "category": "mention",
+        "title": "Speakers | ExampleConf 2025",
+        "role": "Speaker",
+        "confidence": "medium",
+        "snippet": "Jane Doe · Speaker · Platform engineering at ACME"
+      }
+    },
+    {
+      "kind": "info",
+      "value": "Address patterns tried at acme.example: 11, verified: 1",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "person-emails"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
+      "data": {}
+    }
+  ],
+  "relations": [
+    {
+      "src": "account:https://github.com/janedoe",
+      "rel": "same_as",
+      "dst": "account:https://x.com/janedoe_dev",
+      "confidence": "high",
+      "evidence": [
+        "GitHub profile link"
+      ],
+      "sources": [
+        "person-github"
+      ],
+      "data": {}
+    },
+    {
+      "src": "person:Jane Doe",
+      "rel": "affiliated_with",
+      "dst": "domain:acme.example",
+      "confidence": "medium",
+      "evidence": [
+        "work email domain"
+      ],
+      "sources": [
+        "person-pages"
+      ],
+      "data": {}
+    },
+    {
+      "src": "person:Jane Doe",
+      "rel": "educated_at",
+      "dst": "organization:TU Berlin",
+      "confidence": "medium",
+      "evidence": [
+        "ORCID record"
+      ],
+      "sources": [
+        "person-academic"
+      ],
+      "data": {}
+    },
+    {
+      "src": "person:Jane Doe",
+      "rel": "has_account",
+      "dst": "account:https://github.com/janedoe",
+      "confidence": "high",
+      "evidence": [
+        "GitHub user search"
+      ],
+      "sources": [
+        "person"
+      ],
+      "data": {}
+    },
+    {
+      "src": "person:Jane Doe",
+      "rel": "has_account",
+      "dst": "account:https://myspace.com/janedoe",
+      "confidence": "medium",
+      "evidence": [
+        "Wayback Machine archive"
+      ],
+      "sources": [
+        "person"
+      ],
+      "data": {}
+    },
+    {
+      "src": "person:Jane Doe",
+      "rel": "has_account",
+      "dst": "account:https://www.instagram.com/jane.doe",
+      "confidence": "medium",
+      "evidence": [
+        "Wayback Machine archive"
+      ],
+      "sources": [
+        "person"
+      ],
+      "data": {}
+    },
+    {
+      "src": "person:Jane Doe",
+      "rel": "has_account",
+      "dst": "account:https://www.linkedin.com/in/jane-doe-7f3a21",
+      "confidence": "low",
+      "evidence": [
+        "Wayback Machine archive"
+      ],
+      "sources": [
+        "person"
+      ],
+      "data": {}
+    },
+    {
+      "src": "person:Jane Doe",
+      "rel": "has_account",
+      "dst": "account:https://www.linkedin.com/in/janedoe",
+      "confidence": "high",
+      "evidence": [
+        "provided by analyst"
+      ],
+      "sources": [
+        "person"
+      ],
+      "data": {}
+    },
+    {
+      "src": "person:Jane Doe",
+      "rel": "has_account",
+      "dst": "account:https://x.com/janedoe_dev",
+      "confidence": "high",
+      "evidence": [
+        "linked from GitHub profile"
+      ],
+      "sources": [
+        "person"
+      ],
+      "data": {}
+    },
+    {
+      "src": "person:Jane Doe",
+      "rel": "has_email",
+      "dst": "email:jane.doe@acme.example",
+      "confidence": "high",
+      "evidence": [
+        "matches name pattern; exists per Gravatar, Hunter"
+      ],
+      "sources": [
+        "person-emails"
+      ],
+      "data": {}
+    },
+    {
+      "src": "person:Jane Doe",
+      "rel": "has_username",
+      "dst": "username:janedoe",
+      "confidence": "high",
+      "evidence": [
+        "handle of GitHub profile"
+      ],
+      "sources": [
+        "person-pivot"
+      ],
+      "data": {}
+    },
+    {
+      "src": "person:Jane Doe",
+      "rel": "located_in",
+      "dst": "location:Berlin",
+      "confidence": "high",
+      "evidence": [
+        "GitHub profile"
+      ],
+      "sources": [
+        "person-github"
+      ],
+      "data": {}
+    },
+    {
+      "src": "person:Jane Doe",
+      "rel": "mentioned_on",
+      "dst": "url:https://acme.example/team",
+      "confidence": "high",
+      "evidence": [
+        "Jane Doe · Head of Platform"
+      ],
+      "sources": [
+        "person-pages"
+      ],
+      "data": {}
+    },
+    {
+      "src": "person:Jane Doe",
+      "rel": "worked_at",
+      "dst": "organization:Globex AG",
+      "confidence": "medium",
+      "evidence": [
+        "archived LinkedIn profile (as of 2019-06)"
+      ],
+      "sources": [
+        "person-pages"
+      ],
+      "data": {
+        "role": "Senior Engineer",
+        "as_of": "2019-06"
+      }
+    },
+    {
+      "src": "person:Jane Doe",
+      "rel": "works_at",
+      "dst": "organization:ACME GmbH",
+      "confidence": "high",
+      "evidence": [
+        "named on the organisation's website https://acme.example/team"
+      ],
+      "sources": [
+        "person-pages"
+      ],
+      "data": {
+        "role": "Head of Platform",
+        "as_of": "2026-11"
+      }
+    }
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "account:https://github.com/janedoe",
+        "kind": "account",
+        "label": "https://github.com/janedoe",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "account:https://x.com/janedoe_dev",
+        "kind": "account",
+        "label": "https://x.com/janedoe_dev",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "person:Jane Doe",
+        "kind": "person",
+        "label": "Jane Doe",
+        "root": true,
+        "severity": "info"
+      },
+      {
+        "id": "domain:acme.example",
+        "kind": "domain",
+        "label": "acme.example",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "organization:TU Berlin",
+        "kind": "organization",
+        "label": "TU Berlin",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "account:https://myspace.com/janedoe",
+        "kind": "account",
+        "label": "https://myspace.com/janedoe",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "account:https://www.instagram.com/jane.doe",
+        "kind": "account",
+        "label": "https://www.instagram.com/jane.doe",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "account:https://www.linkedin.com/in/jane-doe-7f3a21",
+        "kind": "account",
+        "label": "https://www.linkedin.com/in/jane-doe-7f3a21",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "account:https://www.linkedin.com/in/janedoe",
+        "kind": "account",
+        "label": "https://www.linkedin.com/in/janedoe",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "email:jane.doe@acme.example",
+        "kind": "email",
+        "label": "jane.doe@acme.example",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "username:janedoe",
+        "kind": "username",
+        "label": "janedoe",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "location:Berlin",
+        "kind": "location",
+        "label": "Berlin",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "url:https://acme.example/team",
+        "kind": "url",
+        "label": "https://acme.example/team",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "organization:Globex AG",
+        "kind": "organization",
+        "label": "Globex AG",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "organization:ACME GmbH",
+        "kind": "organization",
+        "label": "ACME GmbH",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "profile:https://gravatar.com/janedoe",
+        "kind": "profile",
+        "label": "https://gravatar.com/janedoe",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "account:https://keybase.io/janedoe",
+        "kind": "account",
+        "label": "https://keybase.io/janedoe",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "account:https://hub.docker.com/u/janedoe",
+        "kind": "account",
+        "label": "https://hub.docker.com/u/janedoe",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "account:https://news.ycombinator.com/user?id=janedoe",
+        "kind": "account",
+        "label": "https://news.ycombinator.com/user?id=janedoe",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "stealer:Infostealer infection 2026-08-14",
+        "kind": "stealer",
+        "label": "Infostealer infection 2026-08-14",
+        "root": false,
+        "severity": "critical"
+      },
+      {
+        "id": "breach:Adobe",
+        "kind": "breach",
+        "label": "Adobe",
+        "root": false,
+        "severity": "high"
+      },
+      {
+        "id": "breach:LinkedIn",
+        "kind": "breach",
+        "label": "LinkedIn",
+        "root": false,
+        "severity": "high"
+      },
+      {
+        "id": "breach:Canva",
+        "kind": "breach",
+        "label": "Canva",
+        "root": false,
+        "severity": "medium"
+      }
+    ],
+    "edges": [
+      {
+        "src": "account:https://github.com/janedoe",
+        "rel": "same_as",
+        "dst": "account:https://x.com/janedoe_dev",
+        "confidence": "high",
+        "evidence": [
+          "GitHub profile link"
+        ],
+        "sources": [
+          "person-github"
+        ],
+        "data": {}
+      },
+      {
+        "src": "person:Jane Doe",
+        "rel": "affiliated_with",
+        "dst": "domain:acme.example",
+        "confidence": "medium",
+        "evidence": [
+          "work email domain"
+        ],
+        "sources": [
+          "person-pages"
+        ],
+        "data": {}
+      },
+      {
+        "src": "person:Jane Doe",
+        "rel": "educated_at",
+        "dst": "organization:TU Berlin",
+        "confidence": "medium",
+        "evidence": [
+          "ORCID record"
+        ],
+        "sources": [
+          "person-academic"
+        ],
+        "data": {}
+      },
+      {
+        "src": "person:Jane Doe",
+        "rel": "has_account",
+        "dst": "account:https://github.com/janedoe",
+        "confidence": "high",
+        "evidence": [
+          "GitHub user search"
+        ],
+        "sources": [
+          "person"
+        ],
+        "data": {}
+      },
+      {
+        "src": "person:Jane Doe",
+        "rel": "has_account",
+        "dst": "account:https://myspace.com/janedoe",
+        "confidence": "medium",
+        "evidence": [
+          "Wayback Machine archive"
+        ],
+        "sources": [
+          "person"
+        ],
+        "data": {}
+      },
+      {
+        "src": "person:Jane Doe",
+        "rel": "has_account",
+        "dst": "account:https://www.instagram.com/jane.doe",
+        "confidence": "medium",
+        "evidence": [
+          "Wayback Machine archive"
+        ],
+        "sources": [
+          "person"
+        ],
+        "data": {}
+      },
+      {
+        "src": "person:Jane Doe",
+        "rel": "has_account",
+        "dst": "account:https://www.linkedin.com/in/jane-doe-7f3a21",
+        "confidence": "low",
+        "evidence": [
+          "Wayback Machine archive"
+        ],
+        "sources": [
+          "person"
+        ],
+        "data": {}
+      },
+      {
+        "src": "person:Jane Doe",
+        "rel": "has_account",
+        "dst": "account:https://www.linkedin.com/in/janedoe",
+        "confidence": "high",
+        "evidence": [
+          "provided by analyst"
+        ],
+        "sources": [
+          "person"
+        ],
+        "data": {}
+      },
+      {
+        "src": "person:Jane Doe",
+        "rel": "has_account",
+        "dst": "account:https://x.com/janedoe_dev",
+        "confidence": "high",
+        "evidence": [
+          "linked from GitHub profile"
+        ],
+        "sources": [
+          "person"
+        ],
+        "data": {}
+      },
+      {
+        "src": "person:Jane Doe",
+        "rel": "has_email",
+        "dst": "email:jane.doe@acme.example",
+        "confidence": "high",
+        "evidence": [
+          "matches name pattern; exists per Gravatar, Hunter"
+        ],
+        "sources": [
+          "person-emails"
+        ],
+        "data": {}
+      },
+      {
+        "src": "person:Jane Doe",
+        "rel": "has_username",
+        "dst": "username:janedoe",
+        "confidence": "high",
+        "evidence": [
+          "handle of GitHub profile"
+        ],
+        "sources": [
+          "person-pivot"
+        ],
+        "data": {}
+      },
+      {
+        "src": "person:Jane Doe",
+        "rel": "located_in",
+        "dst": "location:Berlin",
+        "confidence": "high",
+        "evidence": [
+          "GitHub profile"
+        ],
+        "sources": [
+          "person-github"
+        ],
+        "data": {}
+      },
+      {
+        "src": "person:Jane Doe",
+        "rel": "mentioned_on",
+        "dst": "url:https://acme.example/team",
+        "confidence": "high",
+        "evidence": [
+          "Jane Doe · Head of Platform"
+        ],
+        "sources": [
+          "person-pages"
+        ],
+        "data": {}
+      },
+      {
+        "src": "person:Jane Doe",
+        "rel": "worked_at",
+        "dst": "organization:Globex AG",
+        "confidence": "medium",
+        "evidence": [
+          "archived LinkedIn profile (as of 2019-06)"
+        ],
+        "sources": [
+          "person-pages"
+        ],
+        "data": {
+          "role": "Senior Engineer",
+          "as_of": "2019-06"
+        }
+      },
+      {
+        "src": "person:Jane Doe",
+        "rel": "works_at",
+        "dst": "organization:ACME GmbH",
+        "confidence": "high",
+        "evidence": [
+          "named on the organisation's website https://acme.example/team"
+        ],
+        "sources": [
+          "person-pages"
+        ],
+        "data": {
+          "role": "Head of Platform",
+          "as_of": "2026-11"
+        }
+      },
+      {
+        "src": "email:jane.doe@acme.example",
+        "rel": "has_profile",
+        "dst": "profile:https://gravatar.com/janedoe",
+        "confidence": "medium",
+        "evidence": [
+          "gravatar (pivot)"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "username:janedoe",
+        "rel": "has_account",
+        "dst": "account:https://keybase.io/janedoe",
+        "confidence": "medium",
+        "evidence": [
+          "accounts (pivot)"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "username:janedoe",
+        "rel": "has_account",
+        "dst": "account:https://hub.docker.com/u/janedoe",
+        "confidence": "medium",
+        "evidence": [
+          "accounts (pivot)"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "username:janedoe",
+        "rel": "has_account",
+        "dst": "account:https://news.ycombinator.com/user?id=janedoe",
+        "confidence": "medium",
+        "evidence": [
+          "accounts (pivot)"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "email:jane.doe@acme.example",
+        "rel": "credentials_stolen_by",
+        "dst": "stealer:Infostealer infection 2026-08-14",
+        "confidence": "high",
+        "evidence": [
+          "credentials stolen by infostealer malware"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {
+          "exposure": "stolen",
+          "label": "credentials stolen by infostealer malware",
+          "basis": "infostealer log",
+          "stealer_family": "Lumma",
+          "corporate_logins": 7
+        }
+      },
+      {
+        "src": "email:jane.doe@acme.example",
+        "rel": "password_leaked_in",
+        "dst": "breach:Adobe",
+        "confidence": "medium",
+        "evidence": [
+          "password leaked (format unknown)"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {
+          "exposure": "password",
+          "label": "password leaked (format unknown)",
+          "basis": "breach data classes",
+          "breach_date": "2013-10-04"
+        }
+      },
+      {
+        "src": "email:jane.doe@acme.example",
+        "rel": "password_leaked_in",
+        "dst": "breach:LinkedIn",
+        "confidence": "medium",
+        "evidence": [
+          "password leaked (format unknown)"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {
+          "exposure": "password",
+          "label": "password leaked (format unknown)",
+          "basis": "breach data classes",
+          "breach_date": "2012-05-05"
+        }
+      },
+      {
+        "src": "email:jane.doe@acme.example",
+        "rel": "exposed_in",
+        "dst": "breach:Canva",
+        "confidence": "medium",
+        "evidence": [
+          "xposedornot (pivot)"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      }
+    ]
+  }
+}

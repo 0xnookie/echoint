@@ -10,7 +10,7 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white">
   <img alt="License AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue?style=flat-square">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-89%20passing-22c55e?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-112%20passing-22c55e?style=flat-square">
   <img alt="Sources" src="https://img.shields.io/badge/sources-45%2B-8f86ff?style=flat-square">
   <img alt="Passive by default" src="https://img.shields.io/badge/collection-passive-0ea5e9?style=flat-square">
   <img alt="Agent skill" src="https://img.shields.io/badge/agent-skill-d97757?style=flat-square">
@@ -119,9 +119,9 @@ The single-file `case.html` stays available for sharing one case offline.
 | Target | What you get |
 |---|---|
 | **Person** (name, plus optional email, username, company, domain, location, profile and page URLs) | Profiles from search dorks (with a search key) or from URLs you or your agent supply · **Wayback hunt** for vanity profile URLs on LinkedIn, Facebook, **MySpace**, XING, Google+, X, Instagram and about.me, reading archived headlines · **employer and role from team, about and imprint pages** · partner listings and register entries · GitHub, ORCID, OpenAlex and Wikidata records · OpenCorporates officer roles (key) · **verified email discovery** at the employer's domain · **profile pictures** · pivots into breaches, infostealers and accounts |
-| **Domain** | **Current and former staff** with roles and first/last-seen dates · the address pattern and **which staff addresses leaked passwords** · Subdomains from 10+ passive sources · DNS, SPF/DMARC/DKIM posture · SaaS and email providers · RDAP/WHOIS · Wayback and Common Crawl history (`.env`, backups, admin panels, secrets in URLs) · emails and names · breaches of the site · infostealer-infected staff and users · website crawl (tech, trackers, socials, security headers) · subdomain takeover · ASN, ports and CVEs |
+| **Domain** | **Who operates it**: legal entity, register entry, VAT ID, registered officers, group links, brand redirects and earlier operators from archived imprints · LEI, Companies House and KVK records · **Current and former staff** with roles and first/last-seen dates · the address pattern and **which staff addresses leaked passwords** · Subdomains from 10+ passive sources · DNS, SPF/DMARC/DKIM posture · SaaS and email providers · RDAP/WHOIS · Wayback and Common Crawl history (`.env`, backups, admin panels, secrets in URLs) · emails and names · breaches of the site · infostealer-infected staff and users · website crawl (tech, trackers, socials, security headers) · subdomain takeover · ASN, ports and CVEs |
 | **Email** | Breaches and pastes (HIBP, XposedOrNot, LeakCheck) · infostealer infections · Gravatar profile and linked accounts · PGP keys · GitHub accounts from commits · provider, disposable and role-address checks |
-| **Username** | Live checks on 44 sites (self-testing detectors) · archived profiles on platforms that block live checks · GitHub profile, organisations, keys and **emails leaked in commits** · Keybase proofs · leaks and infostealer hits |
+| **Username** | Live checks on 44 sites (self-testing detectors) plus the 500 most popular sites of Maigret's database, each hit re-checked against a username nobody uses · hits **corroborated** against confirmed profiles (links, identical profile picture) · archived profiles on platforms that block live checks · GitHub profile, organisations, keys and **emails leaked in commits** · Keybase proofs · leaks and infostealer hits |
 | **IP** | Ports, CVEs, CPEs (Shodan InternetDB) · geolocation and ASN · RIR owner and abuse contact · PTR · co-hosted domains |
 | **Password** | `echoint password` checks Pwned Passwords using k-anonymity. Only 5 hash characters leave your machine. |
 
@@ -161,6 +161,10 @@ echoint person "Jane Doe" --company "ACME" --domain acme.example --location Berl
 | Facts *from* a weak or ambiguous profile | never attributed: no employer, location or email |
 | Organisation contact inboxes (`info@`, `hallo@`) | kept as organisation contacts, never attributed to the person |
 | Automatic pivots | only from **high**-confidence identifiers |
+| Two different modules give the same edge at high confidence | **confirmed**, the only way to get there besides a human |
+| Only the surname with a salutation ("Herr Doe") next to the company | **low** lead, never enough to attribute anything |
+| Username hit on a big site list | **medium** until a link to a confirmed profile or the identical profile picture is found |
+| Role on a team page vs in an imprint or register | **self-described** vs **registered** role, shown on every edge |
 
 ## Organisations: staff and leaked credentials
 
@@ -197,6 +201,28 @@ echoint domain acme.example --org "ACME GmbH" --pivot --purpose "SE assessment, 
 <p align="center">
   <img src="assets/screenshots/web-people.png" alt="People view: current and former staff with leaked credentials (fictional demo)" width="80%">
 </p>
+
+## Cases: purpose, retention, changes and report checks
+
+Personal data needs a documented purpose before you collect it and a deletion date after. ECHOINT keeps
+both in the case folder:
+
+```bash
+echoint case init cases/jane --purpose "Self-audit" --subject self --authorisation "own data" --retention 90
+echoint person "Jane Doe" --company ACME --case cases/jane -q    # purpose/subject from meta.json, saved as 01-person-jane-doe.json
+echoint diff cases/jane/01-person-jane-doe.json cases/jane/02-person-jane-doe.json   # what changed
+echoint verify-report cases/jane/report.md --case cases/jane/case.json             # check a written report
+echoint prune --cases cases/ --yes                                                 # delete cases past retention
+```
+
+- **Subject** (`self`, `organisation`, `public`, `private`, `unknown`) guards sensitive steps: profile
+  pictures are only compared for self-audits, organisations and public figures.
+- **Changes**: repeat a scan later and the console's **Changes** page lists what is new, gone or changed.
+- **`verify-report`** checks an analyst's or AI agent's report against the case. It flags links and email
+  addresses that aren't evidence in the case, "confirmed" without a confirmed edge, and passwords, hashes,
+  phone numbers or street addresses.
+- **Provenance**: every finding records when it was first and last observed; facts read from a page also
+  keep the URL, the retrieval time and a SHA-256 of the page text.
 
 ## Working with cases (humans and AI agents)
 
@@ -245,12 +271,25 @@ override the file.
 | Key / setting | Unlocks |
 |---|---|
 | `hibp` | HIBP breached-account, paste and stealer-log search (domain lookups and Pwned Passwords are free) |
-| `brave`, `serpapi`, `google_cse` + `google_cse_cx`, or `settings.searxng_url` | Web search for `person-web`, `web-search` and the LinkedIn/XING staff dorks of `employees`. SearXNG is free if you self-host it. Google's Custom Search JSON API takes no new customers and shuts down on 2027-01-01, and Bing's search APIs were retired in August 2025 |
+| `brave`, `serper`, `serpapi`, `exa`, `tavily`, or `settings.searxng_url` | Web search for `person-web`, `web-search` and the LinkedIn/XING staff dorks of `employees`. Serper gives 2,500 free queries, Tavily 1,000 a month, and SearXNG is free if you self-host it (below). `google_cse` still works for existing keys, but Google's Custom Search JSON API takes no new customers and shuts down on 2027-01-01; Bing's search APIs were retired in August 2025 |
 | `opencorporates` | Company officer roles with dates (`person-officers`) |
+| `companies_house` | UK officer appointments with appointment and resignation dates (free key) |
+| `kvk` | Dutch KVK numbers for the entities behind a domain (paid) |
+| `openalex` | Your own OpenAlex budget; without it, keyless requests share a small daily budget per IP |
 | `hunter` | Emails, names and roles for a domain; email finder for people |
 | `github` | Code search, plus higher rate limits for the user and email modules |
 | `virustotal`, `securitytrails`, `shodan`, `otx`, `urlscan`, `certspotter`, `ipinfo`, `emailrep` | Extra or better subdomain, IP and reputation data |
-| `settings.contact` | A URL or email for the User-Agent. Wikimedia requires it before `person-wikidata` will work |
+| `settings.contact` | A URL or email for the User-Agent. Wikimedia (`person-wikidata`) and the SEC (`sec-edgar`) require it |
+| `settings.maigret_top` | How many of Maigret's most popular sites a username scan checks (default 500) |
+
+**Free web search with SearXNG.** Run a local instance and enable JSON output:
+
+```bash
+docker run -d --name searxng -p 8888:8080 searxng/searxng
+# in the container's /etc/searxng/settings.yml, add "json" under search.formats, then restart it
+```
+
+and set `searxng_url = "http://127.0.0.1:8888"` under `[settings]`.
 
 ECHOINT reads your HIBP plan's rate limit and paces its requests to match, and every source has
 conservative per-host pacing. `--proxy` (HTTP or SOCKS via `pip install ".[socks]"`), `--nameserver` and
@@ -284,7 +323,10 @@ rating.
   (opt-in scrapers), `email-intel`, `gravatar`, `pgp-email`, `github-email`, `emailrep`*
 - **Breaches & leaks:** `hibp`*, `hibp-domain`, `xposedornot`, `xposedornot-domain`, `leakcheck`,
   `hudsonrock`, `email-pivot` (`--pivot`)
-- **Accounts:** `accounts` (44 sites), `github-user`, `keybase`, `wayback-profiles`
+- **Organisations & registers:** `org-profile`, `gleif`, `companies-house`*, `companies-house-company`*,
+  `kvk`*, `sec-edgar` (needs `settings.contact`)
+- **Accounts:** `accounts` (44 sites), `maigret-sites` (top 500 of Maigret's database), `account-links`
+  (corroboration), `github-user`, `keybase`, `wayback-profiles`
 
 \* needs an API key. † needs a search provider. *Active* modules contact the target's own servers, and
 `--passive` skips them.
@@ -349,6 +391,13 @@ law applies.
 - Regional pages about rare names can be missing from some search indexes entirely. Use `--domain` and
   `--page`, or a search key.
 - Shodan CVEs are inferred from banners and need manual checking.
+
+## Credits
+
+Username site data for `maigret-sites` comes from [Maigret](https://github.com/soxoj/maigret) (MIT licence)
+and is downloaded at runtime, not bundled. Breach data: [Have I Been Pwned](https://haveibeenpwned.com)
+(CC BY 4.0), [XposedOrNot](https://xposedornot.com), [LeakCheck](https://leakcheck.io) and
+[Hudson Rock](https://www.hudsonrock.com).
 
 ## License
 

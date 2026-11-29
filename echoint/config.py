@@ -24,9 +24,18 @@ API_KEYS: dict[str, tuple[str, tuple[str, ...]]] = {
     "brave": ("Brave Search API (web search for person/domain dorks) - https://brave.com/search/api/",
               ("BRAVE_API_KEY",)),
     "serpapi": ("SerpAPI Google results - https://serpapi.com/manage-api-key", ("SERPAPI_API_KEY",)),
-    "google_cse": ("Google Programmable Search API key - https://developers.google.com/custom-search/v1/overview",
-                   ("GOOGLE_CSE_KEY",)),
+    "serper": ("Serper.dev Google results, 2,500 free queries then ~$1 per 1,000 - https://serper.dev/api-key",
+               ("SERPER_API_KEY",)),
+    "exa": ("Exa search API - https://dashboard.exa.ai/api-keys", ("EXA_API_KEY",)),
+    "tavily": ("Tavily search API, 1,000 free credits a month - https://app.tavily.com", ("TAVILY_API_KEY",)),
+    "google_cse": ("Google Programmable Search API key (closed to new customers, shuts down 2027-01-01) - "
+                   "https://developers.google.com/custom-search/v1/overview", ("GOOGLE_CSE_KEY",)),
     "google_cse_cx": ("Google Programmable Search engine ID (cx) for the key above", ("GOOGLE_CSE_CX",)),
+    "companies_house": ("UK Companies House API key, free (officers with appointment dates) - "
+                        "https://developer.company-information.service.gov.uk/", ("COMPANIES_HOUSE_API_KEY",)),
+    "kvk": ("Dutch Chamber of Commerce (KVK) API key, paid - https://developers.kvk.nl/", ("KVK_API_KEY",)),
+    "openalex": ("OpenAlex API key, free tier (required since 2026) - https://openalex.org/settings/api",
+                 ("OPENALEX_API_KEY",)),
     "opencorporates": ("OpenCorporates API token (company officer roles) - https://opencorporates.com/api_accounts/new",
                        ("OPENCORPORATES_API_TOKEN",)),
 }
@@ -40,6 +49,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "user_agent": "",
     "contact": "",
     "searxng_url": "",
+    "maigret_top": 500,
+    "maigret_data": "",
 }
 
 TEMPLATE = """# ECHOINT configuration
@@ -58,6 +69,8 @@ concurrency = 25
 user_agent = ""       # empty = default ECHOINT user agent
 contact = ""          # URL or email for the User-Agent; required by Wikimedia (Wikidata person lookups)
 searxng_url = ""      # your SearXNG instance with JSON output enabled, e.g. "http://127.0.0.1:8888" (free web search)
+maigret_top = 500     # username scans: how many of Maigret's most popular sites to check
+maigret_data = ""     # optional local copy of Maigret's data.json (default: downloaded weekly to the cache)
 """
 
 

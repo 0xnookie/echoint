@@ -168,6 +168,8 @@ REL_LABELS = {
     "links_to": "links to", "has_key": "has key", "registered_as": "registered as", "pivot": "pivoted to",
     "mentioned_on": "mentioned on", "has_domain": "has domain", "officer_of": "officer of",
     "password_leaked_in": "password leaked in", "credentials_stolen_by": "credentials stolen by",
+    "redirects_to": "redirects to", "operates": "operates", "operated": "operated", "part_of": "part of",
+    "preceded": "preceded", "named_in_filings_of": "named in filings of",
 }
 
 
@@ -186,7 +188,8 @@ def key_relations(graph: dict, limit: int = 60) -> list[dict]:
     order = {"confirmed": 0, "high": 1, "medium": 2, "low": 3}
     pri = {"works_at": 0, "worked_at": 0, "officer_of": 0, "educated_at": 1, "has_email": 1, "has_username": 1,
            "same_as": 1, "has_account": 2, "affiliated_with": 2, "mentioned_on": 2, "located_in": 3,
-           "infected_by": 0, "credentials_stolen_by": 0, "password_leaked_in": 1, "exposed_in": 4}
+           "infected_by": 0, "credentials_stolen_by": 0, "password_leaked_in": 1, "exposed_in": 4,
+           "operates": 1, "operated": 1, "part_of": 1, "preceded": 1, "redirects_to": 2}
     edges = [e for e in graph["edges"] if e["rel"] not in ("resolves_to", "announced_by", "has_subdomain")]
     edges.sort(key=lambda e: (e["sources"] == ["derived"], pri.get(e["rel"], 5), order.get(e["confidence"], 9)))
     return edges[:limit]

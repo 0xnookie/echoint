@@ -18,41 +18,13 @@ from urllib.parse import quote
 from echoint.core.http import BROWSER_UA, SourceError
 from echoint.core.models import Finding, Kind, Relation, TargetType
 from echoint.core.names import parse_professional_title, split_name
-from echoint.core.pages import extract_people, find_photo, org_page_links, page_text, page_title, site_name
+from echoint.core.orgs import org_name, role_type
+from echoint.core.pages import extract_people, find_photo, org_page_links, page_text, provenance
 from echoint.core.search import has_search, web_search
 from echoint.modules.base import Context, Module, register
 
 CDX = "https://web.archive.org/cdx/search/cdx"
 FORMER_RE = re.compile(r"\b(?:ex[-\s]|former(?:ly)?|previously|ehemals|ehemalige[rn]?|früher|bis\s+\d{4}|alumni?)\b", re.I)
-
-
-LEGAL_RE = re.compile(r"(?<![\w.])((?:[A-ZÄÖÜ0-9][\w&.'\-]*\s){0,4}?[\wÄÖÜäöü][\w&.'\-]*\s"
-                      r"(?:GmbH & Co\. KG|gGmbH|GmbH|AG|UG(?: \(haftungsbeschränkt\))?|KG|SE|e\.\s?V\.|Ltd\.?|LLC|"
-                      r"Inc\.?|S\.A\.|B\.V\.|S\.r\.l\.|plc))(?![\w])")
-_LEAD_WORDS = {"die", "der", "das", "den", "dem", "the", "wir", "von", "bei", "für", "fur", "mit", "und", "and",
-               "of", "by", "at", "©", "copyright", "impressum", "imprint", "sind", "ist", "is", "are"}
-_GENERIC_TITLES = {"home", "startseite", "willkommen", "welcome", "index", "start", "homepage"}
-
-
-def org_name(page: str, url: str, domain: str) -> str:
-    """Organisation name: legal entity named on the page, og:site_name / title, else the domain label."""
-    counts: dict[str, int] = {}
-    for m in LEGAL_RE.finditer(page_text(page)):
-        words = m.group(1).split()
-        while len(words) > 2 and (words[0].lower() in _LEAD_WORDS or words[0].isdigit()):  # "© 2026 Globex Ltd"
-            words = words[1:]
-        name = " ".join(words)
-        if len(name) <= 60 and words[0].lower() not in _LEAD_WORDS:
-            counts[name] = counts.get(name, 0) + 1
-    if counts:
-        return max(counts.items(), key=lambda kv: (kv[1], -len(kv[0])))[0]
-    name = site_name(page, url)
-    if name and name.lower().removeprefix("www.") != domain and name.lower() not in _GENERIC_TITLES:
-        return name
-    title = page_title(page)
-    if title and len(title) <= 40 and title.lower() not in _GENERIC_TITLES:
-        return title
-    return domain.split(".")[0].capitalize()
 
 
 def _ym(ts: str) -> str:
@@ -127,14 +99,16 @@ class Employees(Module):
                     if link not in pages:
                         pages[link] = await self.fetch(ctx, link)
                 for page, url in pages.values():
-                    found = extract_people(page_text(page)) if page else []
+                    text = page_text(page) if page else ""
+                    found = extract_people(text) if page else []
                     if found:
                         team_urls.append(url)
                     for name, role in found:
                         first, last, _ = split_name(name)
                         photo = find_photo(page, first, last, url) or ""
                         people.add(name, role=role, when=today, current=True, source="team page", url=url,
-                                   conf="high", avatar=photo)
+                                   conf="high", avatar=photo, role_type=role_type(role, url, text),
+                                   provenance=provenance(url, page))
         org = org or domain.split(".")[0].capitalize()
 
         # 2) archived team pages: who was listed before (former staff) and since when (current staff)
@@ -214,19 +188,21 @@ class Employees(Module):
             role = e["roles"][0] if e["roles"] else ""
             data = {"role": role, "roles": e["roles"][:4], "status": status, "organization": org,
                     "first_seen": e["first_seen"], "last_seen": e["last_seen"], "confidence": e["conf"],
-                    "status_basis": basis,
+                    "status_basis": basis, "role_type": e["extra"].get("role_type", "self-described"),
                     "context": f"{status} staff · {', '.join(e['sources'])}", "evidence_urls": e["urls"][:5]}
             if e["extra"].get("avatar"):
                 data["avatar"] = e["extra"]["avatar"]
             if e["extra"].get("profile"):
                 data["profile"] = e["extra"]["profile"]
+            if e["extra"].get("provenance"):
+                data["provenance"] = e["extra"]["provenance"]
             yield self.F(Kind.PERSON, e["name"], data)
             rel = "works_at" if status != "former" else "worked_at"
             as_of = (e["last_seen"] if status != "current" else
                      f"since {e['first_seen']}" if e["first_seen"] and e["first_seen"] < today else today)
             yield self.R(("person", e["name"]), rel, ("organization", org), e["conf"] if status != "unknown" else "low",
                          f"{', '.join(e['sources'])}" + (f" ({role})" if role else ""), role=role, as_of=as_of,
-                         status=status, status_basis=basis)
+                         status=status, status_basis=basis, role_type=e["extra"].get("role_type", "self-described"))
         self.note(f"{len(people.p)} people: {n_cur} current, {n_former} former")
 
     async def github_members(self, domain: str, ctx: Context, people: _People) -> AsyncIterator[Finding | Relation]:

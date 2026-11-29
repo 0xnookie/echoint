@@ -3,7 +3,7 @@
   "version": "1.2.0",
   "target": "Max Mustermann",
   "target_type": "person",
-  "started": "2026-11-25T17:07:47Z",
+  "started": "2026-11-25T21:31:10Z",
   "duration_seconds": 63.0,
   "options": {
     "purpose": "Demo case - authorised assessment of ACME staff (fictional)"
@@ -68,6 +68,10 @@
       "sources": [
         "xposedornot (pivot)"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "title": "Dropbox",
         "breach_date": "2012-07-01",
@@ -85,6 +89,10 @@
       "sources": [
         "person-wayback"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "site": "XING",
         "confidence": "high",
@@ -99,6 +107,10 @@
       "sources": [
         "person-pages"
       ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
+      ],
       "data": {
         "role": "IT-Leiter"
       }
@@ -110,6 +122,10 @@
       "target": null,
       "sources": [
         "person-emails"
+      ],
+      "observed": [
+        "2026-11-29T21:31:10Z",
+        "2026-11-29T21:31:10Z"
       ],
       "data": {
         "confidence": "medium",

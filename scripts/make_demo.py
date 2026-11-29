@@ -198,6 +198,32 @@ def demo_domain() -> ScanReport:
                                         conf if status != "unknown" else "low", [f"{srcs} ({role})"],
                                         data={"role": role, "status": status,
                                               "as_of": last if status == "former" else f"since {first}"}))
+    # company profile (org-profile): operator, register entry, earlier operator, brand redirect, group
+    add(Finding("organization", org, "org-profile", {
+        "legal_name": org, "register": "Amtsgericht Musterstadt HRB 12345", "vat": "DE000000000", "jurisdiction": "de",
+        "status": "current", "first_seen": "2021-09", "last_seen": "2026-11", "imprint": "https://acme.example/impressum"}))
+    add(Finding("organization", "ACME Digital GmbH", "org-profile", {
+        "legal_name": "ACME Digital GmbH", "register": "Amtsgericht Musterstadt HRB 9876", "status": "former",
+        "first_seen": "2014-03", "last_seen": "2021-06", "context": "earlier operator of acme-digital.example (archived imprints)"}))
+    add(Finding("organization", "Example Holding B.V.", "org-profile", {"context": "parent named in the imprint"}))
+    r.results.add_relation(Relation("domain:acme-digital.example", "redirects_to", "domain:acme.example", "org-profile",
+                                    "high", ["https://acme-digital.example/ -> https://acme.example/"],
+                                    data={"as_of": "2026-11"}))
+    r.results.add_relation(Relation(f"organization:{org}", "operates", "domain:acme.example", "org-profile", "high",
+                                    ["imprint https://acme.example/impressum"], data={"valid_from": "2021-09"}))
+    r.results.add_relation(Relation(f"organization:{org}", "registered_as", "registration:Amtsgericht Musterstadt HRB 12345",
+                                    "org-profile", "high", ["stated in the imprint"]))
+    r.results.add_relation(Relation("organization:ACME Digital GmbH", "operated", "domain:acme-digital.example",
+                                    "org-profile", "high", ["archived imprints 2014-03 - 2021-06"],
+                                    data={"valid_from": "2014-03", "valid_to": "2021-06"}))
+    r.results.add_relation(Relation("organization:ACME Digital GmbH", "preceded", f"organization:{org}", "org-profile",
+                                    "medium", ["operated acme-digital.example until 2021-06"]))
+    r.results.add_relation(Relation(f"organization:{org}", "part_of", "organization:Example Holding B.V.", "org-profile",
+                                    "high", ["imprint: part of Example Holding B.V."]))
+    r.results.add_relation(Relation("person:Max Mustermann", "officer_of", f"organization:{org}", "org-profile", "high",
+                                    ["named in the imprint as Geschäftsführer"],
+                                    data={"role": "Geschäftsführer", "role_type": "registered", "as_of": "2026-11"}))
+
     # work addresses (pattern first.last) and their exposure - facts only, never passwords
     for addr in ("jane.doe@acme.example", "max.mustermann@acme.example", "jonas.schmidt@acme.example",
                  "tom.becker@acme.example"):
@@ -236,5 +262,28 @@ if __name__ == "__main__":
     for ext in ("html", "json"):
         print(write_report(report, out / f"case.{ext}"))
     cases = Path(sys.argv[2] if len(sys.argv) > 2 else "docs/demo-cases")
+    import json as _json
+
+    from echoint.casemeta import init_case
+
+    metas = {
+        "jane-doe": dict(purpose="Demo case - fictional self-audit", subject="self", authorisation="own data"),
+        "max-mustermann": dict(purpose="Demo case - fictional due diligence", subject="public",
+                               authorisation="DD-2026-001 (fictional)"),
+        "acme-example": dict(purpose="Demo case - external footprint of ACME (fictional)", subject="organisation",
+                             authorisation="SE assessment ENG-2026-07 (fictional)",
+                             legal_basis="GDPR Art. 6(1)(f) legitimate interest (fictional LIA)"),
+    }
     for folder, rep in (("jane-doe", report), ("max-mustermann", demo_person2()), ("acme-example", demo_domain())):
         print(write_report(rep, cases / folder / "case.json"))
+        init_case(cases / folder, title=rep.target, retention_days=365, force=True, **metas[folder])
+        meta = _json.loads((cases / folder / "meta.json").read_text(encoding="utf-8"))
+        meta["created"], meta["retain_until"] = "2026-11-29", "2027-11-29"   # stable demo files
+        (cases / folder / "meta.json").write_text(_json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
+    # two scans of the same target: the console's Changes page shows what the newer one added
+    earlier = demo()
+    earlier.started -= 30 * 86400
+    for key in [k for k in list(earlier.results._items) if k[0] in ("breach", "stealer")]:
+        del earlier.results._items[key]
+    print(write_report(earlier, cases / "jane-doe" / "01-person-jane-doe.json"))
+    print(write_report(report, cases / "jane-doe" / "02-person-jane-doe.json"))

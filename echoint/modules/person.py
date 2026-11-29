@@ -32,8 +32,11 @@ from echoint.core.pages import (
     page_text,
     page_title,
     person_like_email,
+    provenance,
     site_name,
+    surname_mentions,
 )
+from echoint.core.orgs import role_type
 from echoint.core.search import has_search, web_search
 from echoint.modules.base import Context, Module, ScanOptions, register
 from echoint.modules.email import FREE_PROVIDERS
@@ -264,7 +267,7 @@ class PersonWeb(_PersonModule):
 
     def available(self, ctx: Context) -> tuple[bool, str]:
         if not has_search(ctx, ctx.options.scrape_search):
-            return False, ("no web search provider - set a brave/serpapi/google_cse key, add --scrape-search, "
+            return False, ("no web search provider - set a brave/serper/serpapi/exa/tavily key or settings.searxng_url, "
                            "or pass profile URLs with --profile")
         return super().available(ctx)
 
@@ -601,11 +604,16 @@ class PersonAcademic(_PersonModule):
             for inst in insts[:12]:
                 yield self.F(Kind.ORGANIZATION, inst, {"context": "ORCID affiliation", "type": "institution"})
                 yield self.R(("account", url), "affiliated_with", ("organization", inst), "high", "ORCID record")
+        params = {"search": target, "per-page": 6}
+        if key := ctx.config.key("openalex"):
+            params["api_key"] = key   # own daily budget; without it, all keyless users on an IP share one
         try:
-            oa = await ctx.http.get_json("https://api.openalex.org/authors", params={"search": target, "per-page": 6})
+            oa = await ctx.http.get_json("https://api.openalex.org/authors", params=params)
         except SourceError as exc:
-            self.note(f"OpenAlex: {exc}")
+            self.note(f"OpenAlex: {exc}" + ("" if key else " (no 'openalex' key: shared keyless budget may be used up)"))
             return
+        if not key and (oa or {}).get("meta", {}).get("notice"):
+            self.note("OpenAlex ran without a key on the shared free budget; set an 'openalex' key for your own")
         authors = [a for a in (oa or {}).get("results", []) if name_matches(a.get("display_name", ""), first, last)]
         cands = []
         for a in authors[:4]:
@@ -751,7 +759,12 @@ class PersonEmails(_PersonModule):
             self.note(f"{domain} has no MX records - addresses there are unlikely to exist")
         candidates = email_candidates(first, last, domain)
         verified: dict[str, dict] = {}
-        if key := ctx.config.key("hunter"):
+        key = ctx.config.key("hunter")
+        if key and ctx.options.passive:
+            # Hunter's Email Finder verifies addresses with SMTP checks against the target's mail server
+            self.note("hunter email-finder skipped: it probes the target's mail server (active), and --passive is set")
+            key = None
+        if key:
             try:
                 hf = await ctx.http.get_json("https://api.hunter.io/v2/email-finder",
                                              params={"domain": domain, "first_name": first, "last_name": last,
@@ -893,7 +906,18 @@ class PersonPages(_PersonModule):
         mentions = find_mentions(text, first, last)
         host = (urlsplit(final).hostname or "").removeprefix("www.")
         if not mentions:
-            if provided:
+            hints = ctx.options.person
+            on_site = employer is not None or any(host == d or host.endswith("." + d) for d in domains)
+            context = on_site or bool(hints.company and hint_in(text, hints.company)) or any(d in text for d in domains)
+            surname = surname_mentions(text, last)
+            if surname and (provided or context):
+                # "Herr Mustermann" next to the company: a weak lead, never enough to attribute anything
+                out.append(self.F(Kind.URL, final, {"category": "mention", "title": page_title(page), "confidence": "low",
+                                                    "snippet": surname[0], "evidence": "surname only, with company context",
+                                                    "note": "only the surname appears - could be a relative or namesake"}))
+                out.append(self.R(_person(target), "mentioned_on", ("url", final), "low",
+                                  f"surname only: {surname[0][:160]}", match="surname"))
+            elif provided:
                 out.append(self.F(Kind.URL, final, {"category": "mention", "confidence": "low",
                                                     "note": "the name was not found in the page text"}))
             return out
@@ -903,18 +927,21 @@ class PersonPages(_PersonModule):
         company_match = bool(hints.company and hint_in(text, hints.company))
         conf = "high" if (provided or on_employer or company_match) else "medium"
         role = next((m.role for m in mentions if m.role), "")
+        # an imprint states legal roles ("Geschäftsführer: ..."); a team page describes itself ("Geschäftsleiter")
+        rtype = role_type(role, final, text) if role else ""
         evidence = "provided by analyst" if provided else ("organisation's own website" if on_employer else "public page")
         photo = find_photo(page, first, last, final) if (on_employer or provided) else None
         out.append(self.F(Kind.URL, final, {
-            "category": "mention", "title": page_title(page), "site": org, "role": role,
+            "category": "mention", "title": page_title(page), "site": org, "role": role, "role_type": rtype,
             "snippet": mentions[0].context, "mentions": len(mentions), "confidence": conf, "evidence": evidence,
-            "avatar": photo or ""}))
+            "avatar": photo or "", "provenance": provenance(final, page)}))
         out.append(self.R(_person(target), "mentioned_on", ("url", final), conf, mentions[0].context[:180], role=role))
         if on_employer:
             out.append(self.F(Kind.ORGANIZATION, org, {"context": f"named on {final}", "role": role, "domain": host}))
             out.append(self.R(_person(target), "works_at", ("organization", org), conf if role else "medium",
-                              f"named on the organisation's website {final}" + (f" as {role}" if role else ""),
-                              role=role))
+                              f"named on the organisation's website {final}" + (f" as {role}" if role else "")
+                              + (f" ({rtype} role)" if rtype else ""),
+                              role=role, role_type=rtype))
             out.append(self.R(("organization", org), "has_domain", ("domain", host), "high", final))
         for m in mentions[:4]:
             for e in m.emails:
@@ -960,7 +987,8 @@ class PersonOfficers(_PersonModule):
                                                   "url": company.get("opencorporates_url")})
             yield self.R(_person(target), "officer_of", ("organization", org), conf,
                          f"{o.get('position') or 'officer'} {period} (OpenCorporates)",
-                         position=o.get("position"), start=o.get("start_date"), end=o.get("end_date"))
+                         position=o.get("position"), start=o.get("start_date"), end=o.get("end_date"),
+                         role_type="registered", valid_from=o.get("start_date") or "", valid_to=o.get("end_date") or "")
 
 
 @register

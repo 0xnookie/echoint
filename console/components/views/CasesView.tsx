@@ -51,6 +51,17 @@ export function CasesView() {
                       {c.type} · {c.scans ?? 1} scan{(c.scans ?? 1) === 1 ? "" : "s"} · updated {timeAgo(c.updated)}
                     </div>
                     {c.purpose && <div className="mt-2 line-clamp-2 text-[13.5px] text-muted">{c.purpose}</div>}
+                    {(c.subject || c.retain_until) && (
+                      <div className="mt-1.5 flex flex-wrap gap-x-3 font-mono text-[12px] text-faint">
+                        {c.subject && <span>subject: {c.subject}</span>}
+                        {c.retain_until && (
+                          <span className={c.expired ? "text-red-500" : ""}>
+                            {c.expired ? `retention expired ${c.retain_until}` : `keep until ${c.retain_until}`}
+                          </span>
+                        )}
+                        {typeof c.changes === "number" && c.changes > 0 && <span>{c.changes} new since last scan</span>}
+                      </div>
+                    )}
                     {c.error && <div className="mt-2 font-mono text-[12.5px] text-red-500">{c.error}</div>}
                   </div>
                 </div>
