@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>__TITLE__</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+IDxkZWZzPiA8bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4gPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMmMyYzMxIi8+IDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzA2MDYwNiIvPiA8L2xpbmVhckdyYWRpZW50PiA8L2RlZnM+IDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE1IiBmaWxsPSJ1cmwoI2cpIi8+IDxyZWN0IHg9IjEiIHk9IjEiIHdpZHRoPSI2MiIgaGVpZ2h0PSI2MiIgcng9IjE0IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS1vcGFjaXR5PSIuMTIiIHN0cm9rZS13aWR0aD0iMiIvPiA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiNmMmYyZjIiIHN0cm9rZS13aWR0aD0iNC42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQgNCkgc2NhbGUoMi4zMzMpIj4gPGNpcmNsZSBjeD0iNyIgY3k9IjEyIiByPSIyLjIiIGZpbGw9IiNmMmYyZjIiIHN0cm9rZT0ibm9uZSIvPiA8cGF0aCBkPSJNMTEuNSA3LjVhNi40IDYuNCAwIDAgMSAwIDkiIHN0cm9rZS13aWR0aD0iMS45Ii8+IDxwYXRoIGQ9Ik0xNSA0LjVhMTAuNiAxMC42IDAgMCAxIDAgMTUiIHN0cm9rZS13aWR0aD0iMS45IiBvcGFjaXR5PSIuNzIiLz4gPHBhdGggZD0iTTE4LjYgMmExNC41IDE0LjUgMCAwIDEgMCAyMCIgc3Ryb2tlLXdpZHRoPSIxLjkiIG9wYWNpdHk9Ii40MiIvPiA8L2c+IDwvc3ZnPg==">
 <style>
 :root{--bg:246 246 247;--card:255 255 255;--card2:250 250 251;--line:228 228 231;--fg:24 24 27;--fg-strong:9 9 11;
 --muted:113 113 122;--faint:161 161 170;--sidebar:251 251 252;--brand:24 24 27;--brand-fg:255 255 255;--grid:228 228 231;
@@ -69,10 +70,11 @@ h1 img{width:48px;height:48px;border-radius:50%;object-fit:cover;border:1px soli
 /* surfaces */
 .grid{display:grid;gap:22px}
 .g6{grid-template-columns:repeat(6,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.g21{grid-template-columns:2fr 1fr}
+.g21{grid-template-columns:2fr 1fr}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.fcell .ini{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgb(var(--card2));font-weight:700;font-size:13px;flex:none}
 @media (max-width:1440px){.g6{grid-template-columns:repeat(3,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}
  .g3>:nth-child(3):last-child{grid-column:1/-1}.content{padding:30px 28px}}
-@media (max-width:1060px){.g3,.g2,.g21{grid-template-columns:1fr}.g3>:nth-child(3):last-child{grid-column:auto}}
+@media (max-width:1060px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3,.g2,.g21{grid-template-columns:1fr}.g3>:nth-child(3):last-child{grid-column:auto}}
 @media (max-width:900px){.side{display:none}.main{margin-left:0}.g6{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tile{position:relative;border:1px solid rgb(var(--fg)/.12);border-radius:18px;padding:18px 20px;background:rgb(var(--card));min-height:150px}
 .dark .tile{background:transparent;border-color:rgb(255 255 255/.1)}
@@ -233,6 +235,8 @@ const I={
  bug:[["path",{d:"M8 8a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0z"}],["path",{d:"M3 13h5M16 13h5M4 7l4 2M20 7l-4 2M4 19l4-2M20 19l-4-2"}]],
  nodes:[["circle",{cx:12,cy:5,r:2.5}],["circle",{cx:5,cy:19,r:2.5}],["circle",{cx:19,cy:19,r:2.5}],["path",{d:"M11 7.3 6 16.8M13 7.3l5 9.5M7.5 19h9"}]],
  gauge:[["path",{d:"M4 17a8 8 0 1 1 16 0"}],["path",{d:"m12 13 4-4"}]],
+ people:[["circle",{cx:9,cy:8,r:3.5}],["path",{d:"M2.5 20a6.5 6.5 0 0 1 13 0"}],["path",{d:"M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"}]],
+ key:[["circle",{cx:7.5,cy:15.5,r:4}],["path",{d:"m10.5 12.5 9-9M16 7l3 3M14 9l2 2"}]],
 };
 const ico=k=>svg(I[k]||I.overview);
 const F=D.findings;
@@ -241,13 +245,18 @@ const GROUPS={exposure:["issue","stealer","breach","paste","vuln"],identity:["ac
  infra:["subdomain","ip","network","port","hostname","dns","registration","tech"],web:["url","archive","code","social"]};
 const inG=g=>F.filter(f=>GROUPS[g].includes(f.k));
 const personLike=["person","email","username"].includes(D.type);
-const state={view:"overview",q:"",sev:new Set(SEV),kind:"",conf:"",page:250,explicitOnly:false,minConf:""};
+const P=(D.people&&D.people.rows)||[];const CR=D.credentials||[];
+const EXP_S={stolen:"critical",plaintext:"critical","weak hash":"high",password:"high",token:"high","strong hash":"medium",hint:"medium"};
+const EXP_T={stolen:"infostealer",plaintext:"plaintext password","weak hash":"weak hash",password:"password",token:"auth token","strong hash":"strong hash",hint:"password hint"};
+const ST_C={current:"#22c55e",former:"#94a3b8",unknown:"#eab308"};
+const state={view:"overview",q:"",sev:new Set(SEV),kind:"",conf:"",page:250,explicitOnly:false,minConf:"",pf:"all"};
 const VIEWS=[
  {id:"overview",label:"Overview",icon:"overview",grp:"CASE"},
  {id:"identity",label:"Identity",icon:"identity",grp:"CASE",count:()=>inG("identity").length,show:()=>personLike||inG("identity").length>0},
+ {id:"people",label:"People",icon:"people",grp:"CASE",count:()=>P.length,hot:()=>P.some(p=>p.exposure.length),show:()=>P.length>0},
  {id:"graph",label:"Graph",icon:"graph",grp:"CASE",count:()=>D.graph.nodes.length},
  {id:"findings",label:"Findings",icon:"findings",grp:"EVIDENCE",count:()=>F.length},
- {id:"exposure",label:"Exposure",icon:"exposure",grp:"EVIDENCE",count:()=>inG("exposure").length,hot:()=>sevCount.critical+sevCount.high>0,show:()=>inG("exposure").length>0},
+ {id:"exposure",label:"Exposure",icon:"exposure",grp:"EVIDENCE",count:()=>inG("exposure").length,hot:()=>sevCount.critical+sevCount.high>0,show:()=>inG("exposure").length>0||CR.length>0},
  {id:"infra",label:"Infrastructure",icon:"infra",grp:"EVIDENCE",count:()=>inG("infra").length,show:()=>inG("infra").length>0},
  {id:"web",label:"Web & archives",icon:"web",grp:"EVIDENCE",count:()=>inG("web").length,show:()=>inG("web").length>0},
  {id:"relations",label:"Relationships",icon:"relations",grp:"EVIDENCE",count:()=>D.relations.length},
@@ -331,9 +340,39 @@ function vOverview(){const v=$("#view");const best=face();
   tile("gauge","Exposure",expo,"score / 100",expo>=60?"var(--crit)":expo>=30?"var(--high)":null)));
  v.append(h("div",{cls:"grid g3",style:"margin-top:22px"},personLike?identityPanel():surfacePanel(),panel("Severity breakdown","all findings",donut()),issuesPanel()));
  v.append(h("div",{cls:"grid g3",style:"margin-top:22px"},relPanel(),kindsPanel(),sourcesPanel()));
+ if(CR.length)v.append(h("div",{style:"margin-top:22px"},credPanel(5)));
  if(D.archive&&D.archive.years.length){const yrs=h("div",{cls:"years"});const first=+D.archive.years[0],now=new Date().getFullYear();
   for(let y=first;y<=now;y++)yrs.append(h("span",{cls:"yr"+(D.archive.years.includes(String(y))?" on":"")},String(y)));
   v.append(h("div",{style:"margin-top:22px"},panel("Wayback Machine",(D.archive.first||"")+" → "+(D.archive.last||""),h("div",{cls:"pb"},yrs))))}}
+/* ---------- people & credentials ---------- */
+const expPill=e=>e?pill(EXP_T[e]||e,"data-s",EXP_S[e]||"medium"):null;
+function credPanel(limit){const q=state.q.toLowerCase();const all=CR.filter(c=>!q||(c.id+" "+c.breach+" "+c.label+" "+c.people.join(" ")).toLowerCase().includes(q));
+ const rows=limit?all.slice(0,limit):all;const ids=new Set(all.map(c=>c.id)).size;
+ const tb=h("tbody",{},rows.map(c=>h("tr",{},h("td",{cls:"mono strong"},c.id),h("td",{},c.people.length?c.people.join(", "):h("span",{cls:"faint"},"–")),h("td",{},c.breach),
+  h("td",{},h("div",{style:"display:flex;gap:8px;align-items:center;flex-wrap:wrap"},expPill(c.exp),c.sites?h("span",{cls:"mono faint",style:"font-size:12px"},c.sites+" logins captured"):null)),h("td",{cls:"mono faint",style:"white-space:nowrap"},c.date||"–"))));
+ const body=rows.length?h("div",{cls:"tbl-wrap"},h("table",{},h("thead",{},h("tr",{},["Identity","Person","Exposed in","What leaked","Date"].map(t=>h("th",{},t)))),tb)):h("div",{cls:"empty"},"no leaked passwords or stolen credentials found");
+ return panel("Leaked credentials",ids+(ids===1?" identity · ":" identities · ")+all.length+" exposures",h("div",{},body,limit&&all.length>limit?h("div",{cls:"more"},"+"+(all.length-limit)+" more on the Exposure page",""):null,
+  h("div",{cls:"more"},"exposure facts only · ECHOINT never retrieves or stores passwords or hashes · breach data: Have I Been Pwned (CC BY 4.0), XposedOrNot, LeakCheck, Hudson Rock","")))}
+function vPeople(){const v=$("#view");const org=(P.find(p=>p.org)||{}).org||D.target;
+ const n=f=>P.filter(p=>f==="exposed"?p.exposure.length>0:p.status===f).length;
+ v.append(head("echoint / people","People at "+org,P.length+" people · "+n("current")+" current · "+n("former")+" former · "+n("exposed")+" with leaked credentials"));
+ const pat=D.people&&D.people.pattern;
+ v.append(h("div",{cls:"grid g4 fade",style:"margin-top:26px"},tile("people","Current staff",n("current"),"live team page, recent profiles","#22c55e"),tile(null,"Former staff",n("former"),"archived team pages, ex- titles"),
+  tile("key","Leaked credentials",n("exposed"),"people whose work address leaked",n("exposed")?"var(--crit)":null),tile(null,"Address pattern",pat?pat.split("@")[0]:"–",pat?"@"+D.people.domain+" · from known addresses":"no personal address seen yet")));
+ v.append(h("div",{cls:"toolbar"},h("div",{cls:"seg"},[["all","All"],["current","Current"],["former","Former"],["unknown","Unknown"],["exposed","Leaked credentials"]].filter(x=>x[0]==="all"||n(x[0])).map(x=>h("button",{cls:state.pf===x[0]?"on":"",onclick:()=>{state.pf=x[0];render()}},x[1])))));
+ const q=state.q.toLowerCase();
+ const rows=P.filter(p=>(state.pf==="all"||(state.pf==="exposed"?p.exposure.length>0:p.status===state.pf))&&(!q||(p.name+" "+p.role+" "+p.org+" "+p.emails.map(e=>e.v).join(" ")).toLowerCase().includes(q)));
+ const span=p=>p.status==="former"?([p.first,p.last].filter(Boolean).join(" → ")||"–"):(p.first&&p.first!==p.last?"since "+p.first:(p.last||"–"));
+ const tb=h("tbody",{},rows.map(p=>h("tr",{},
+  h("td",{},h("div",{cls:"fcell",style:"min-width:220px"},avatar(p.img)||h("span",{cls:"ini"},initials(p.name)),h("div",{cls:"grow",style:"min-width:0"},h("div",{cls:"fv"},p.name,ext(p.u)),h("div",{cls:"fd"},p.role||"–")))),
+  h("td",{},h("span",{style:"display:inline-flex;gap:8px;align-items:center;cursor:help",title:p.basis||""},h("i",{style:"width:8px;height:8px;border-radius:50%;background:"+(ST_C[p.status]||"#94a3b8")}),p.status),h("div",{style:"margin-top:6px"},smallConf(p.c))),
+  h("td",{},h("div",{cls:"mono faint",style:"white-space:nowrap"},span(p)),h("div",{cls:"faint",style:"font-size:12px;margin-top:3px;white-space:nowrap"},p.src.join(", "))),
+  h("td",{},p.emails.length?p.emails.map(e=>h("div",{cls:"mono"+(e.p?" faint":""),style:"font-size:13px",title:e.p?"probable: built from the address pattern, not verified":"linked ("+e.c+")"},e.v+(e.p?" (probable)":""))):h("span",{cls:"faint"},"–")),
+  h("td",{},p.exposure.length?p.exposure.slice(0,3).map(x=>h("div",{style:"display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;margin:2px 0;min-width:220px",title:x.l},expPill(x.e),h("span",{cls:"muted",style:"font-size:13px"},x.b+(x.d?" · "+x.d.slice(0,7):"")))):h("span",{cls:"mono faint",style:"font-size:12.5px"},p.emails.some(e=>!e.p)?"none found":"not checked")),
+  )));
+ v.append(h("section",{cls:"panel flat fade"},h("div",{cls:"tbl-wrap"},h("table",{},h("thead",{},h("tr",{},["Person","Status / confidence","Seen / sources","Work address","Credentials"].map(t=>h("th",{},t)))),tb)),
+  h("div",{cls:"more"},"current = on today's team page, a current profile title or the GitHub org · former = gone from today's team page or marked ex-/former · hover a status for its basis · leads, not facts","")));
+ if(CR.length)v.append(h("div",{style:"margin-top:22px"},credPanel()))}
 /* ---------- tables ---------- */
 function findingsTable(rows,opts){opts=opts||{};const shown=rows.slice(0,state.page);
  const pivot=rows.some(f=>f.t);const tb=h("tbody");
@@ -352,6 +391,7 @@ function filterBar(rows){const counts={};SEV.forEach(s=>counts[s]=rows.filter(f=
 function applyFilters(rows){return rows.filter(f=>state.sev.has(f.s)&&(!state.kind||f.k===state.kind)&&(!state.conf||(CONF[f.c]||0)>=CONF[state.conf]&&f.c)&&matchQ(f))}
 function vTable(title,crumb,base){const v=$("#view");const crit=base.filter(f=>f.s==="critical").length;
  v.append(head("echoint / "+crumb,title,base.length+" findings · "+crit+" critical · "+base.filter(f=>f.s==="high").length+" high"));
+ if(crumb==="exposure"&&CR.length)v.append(h("div",{style:"margin-top:26px"},credPanel()));
  v.append(filterBar(base));v.append(findingsTable(applyFilters(base)))}
 /* ---------- identity ---------- */
 function vIdentity(){const v=$("#view");const id=D.identity;const best=face();
@@ -431,7 +471,7 @@ function graph(cv,info,hidden){const ctx=cv.getContext("2d");let W,H,dpr=window.
 function render(){const v=$("#view");v.textContent="";if(G&&state.view!=="graph"){G.stop();G=null}
  const ex={exposure:["Exposure","exposure",inG("exposure")],infra:["Infrastructure","infrastructure",inG("infra")],web:["Web & archives","web",inG("web")],findings:["Findings","findings",F]};
  if(state.view==="overview")vOverview();else if(state.view==="identity")vIdentity();else if(state.view==="graph")vGraph();
- else if(state.view==="relations")vRelations();else if(state.view==="modules")vModules();
+ else if(state.view==="relations")vRelations();else if(state.view==="people")vPeople();else if(state.view==="modules")vModules();
  else if(ex[state.view])vTable(...ex[state.view]);else vOverview();renderNav()}
 function route(){const id=(location.hash.replace(/^#\/?/,"")||"overview");state.view=VIEWS.some(v=>v.id===id)?id:"overview";state.page=250;state.kind="";render();window.scrollTo(0,0)}
 window.addEventListener("hashchange",route);

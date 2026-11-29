@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "echoint"
-version = "1.1.0"
+version = "1.2.0"
 description = "ECHOINT - digital footprint OSINT for people, domains, emails, usernames and IPs, mapped into an evidence graph"
 readme = "README.md"
 license = "AGPL-3.0-or-later"
@@ -34,7 +34,7 @@ echoint = "echoint.cli:main"
 include = ["echoint*"]
 
 [tool.setuptools.package-data]
-echoint = ["skill/*.md", "report/*.html"]
+echoint = ["skill/*.md", "report/*.html", "console_dist/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

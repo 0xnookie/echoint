@@ -63,8 +63,8 @@ def identity(report: ScanReport, graph: dict) -> dict[str, Any]:
                                                     bool(f.target)))
     for f in ranked:
         img = safe_img(f)
-        if not img or img in seen:
-            continue
+        if not img or img in seen or (f.kind == "person" and f.data.get("status")):
+            continue  # staff portraits (employees roster) never stand for the case target
         seen.add(img)
         site = f.data.get("site") or ("team page" if f.kind == "url" else f.kind)
         avatars.append({"img": img, "site": str(site), "conf": _conf(f) or "medium",
@@ -96,6 +96,69 @@ def identity(report: ScanReport, graph: dict) -> dict[str, Any]:
             "accounts": accounts}
 
 
+_CRED_RELS = ("password_leaked_in", "credentials_stolen_by")
+
+
+def credentials(report: ScanReport, graph: dict) -> list[dict[str, Any]]:
+    """Every identity whose password leaked or whose logins were stolen, with the person behind it."""
+    labels = {n["id"]: n["label"] for n in graph["nodes"]}
+    owners: dict[str, list[str]] = {}
+    for e2 in graph["edges"]:
+        if e2["rel"] in ("uses_email", "has_email") and e2["src"].startswith("person:"):
+            owners.setdefault(e2["dst"], []).append(split_node(e2["src"])[1])
+    rank = {"stolen": 6, "plaintext": 5, "weak hash": 4, "password": 3, "token": 3, "strong hash": 2, "hint": 1}
+    out = []
+    for e2 in graph["edges"]:
+        if e2["rel"] not in _CRED_RELS:
+            continue
+        d = e2.get("data") or {}
+        source = labels.get(e2["dst"], split_node(e2["dst"])[1])
+        if e2["rel"] == "credentials_stolen_by":
+            source = "Infostealer" + (f" ({d['stealer_family']})" if d.get("stealer_family") else "")
+        out.append({"id": split_node(e2["src"])[1], "kind": split_node(e2["src"])[0], "breach": source[:120],
+                    "exp": str(d.get("exposure") or ""), "label": str(d.get("label") or ""),
+                    "date": str(d.get("breach_date") or d.get("date_compromised") or ""),
+                    "sites": d.get("captured_sites") or d.get("corporate_logins") or 0,
+                    "people": owners.get(e2["src"], [])[:3]})
+    out.sort(key=lambda c: (-rank.get(c["exp"], 0), -int(c["date"][:4]) if c["date"][:4].isdigit() else 0, c["id"]))
+    return out[:2000]
+
+
+def people(report: ScanReport, graph: dict, creds: list[dict[str, Any]]) -> dict[str, Any]:
+    """Staff roster for organisation cases: current/former status, role, dates, address, exposure."""
+    from echoint.core.exposure import apply_pattern, email_pattern
+
+    staff = [f for f in report.results.of_kind("person") if f.data.get("status")]
+    if not staff:
+        return {"rows": [], "pattern": "", "domain": ""}
+    domain = report.target if report.target_type.value == "domain" else ""
+    pat = email_pattern(list(report.results), domain) if domain else None
+    addr_of: dict[str, list[tuple[str, str]]] = {}
+    for e2 in graph["edges"]:
+        if e2["rel"] in ("uses_email", "has_email") and e2["src"].startswith("person:"):
+            addr_of.setdefault(split_node(e2["src"])[1], []).append((split_node(e2["dst"])[1], e2["confidence"]))
+    by_id: dict[str, list[dict]] = {}
+    for c in creds:
+        by_id.setdefault(c["id"], []).append(c)
+    rows = []
+    for f in staff:
+        emails = [{"v": v, "c": c, "p": False} for v, c in addr_of.get(f.value, [])[:3]]
+        if not emails and pat and (guess := apply_pattern(f.value, pat[0], domain)):
+            emails = [{"v": guess, "c": "low", "p": True}]
+        exp = [c for em in emails for c in by_id.get(em["v"], [])]
+        rows.append({"name": f.value, "role": str(f.data.get("role") or ""), "status": f.data.get("status"),
+                     "basis": str(f.data.get("status_basis") or ""),
+                     "org": str(f.data.get("organization") or ""), "first": str(f.data.get("first_seen") or ""),
+                     "last": str(f.data.get("last_seen") or ""), "c": _conf(f) or "medium",
+                     "src": [s.strip() for s in str(f.data.get("context") or "").split("·")[-1].split(",") if s.strip()],
+                     "img": safe_img(f), "u": safe_url(f.data.get("profile") or (f.data.get("evidence_urls") or [""])[0]),
+                     "emails": emails, "exposure": [{"b": c["breach"], "e": c["exp"], "l": c["label"], "d": c["date"]}
+                                                    for c in exp[:6]]})
+    order = {"current": 0, "unknown": 1, "former": 2}
+    rows.sort(key=lambda r: (order.get(r["status"], 3), not r["exposure"], -CONFIDENCE_RANK.get(r["c"], 0), r["name"]))
+    return {"rows": rows[:1000], "pattern": f"{pat[0]}@{domain}" if pat else "", "domain": domain}
+
+
 def build_view(report: ScanReport) -> dict[str, Any]:
     graph = build_graph(report)
     findings = report.results.sorted()
@@ -122,9 +185,11 @@ def build_view(report: ScanReport) -> dict[str, Any]:
     nodes = [{"id": n["id"], "kind": n["kind"], "label": short(n["label"]), "root": n["root"], "sev": n["severity"],
               "img": node_img.get(n["id"], "")} for n in graph["nodes"] if n["id"] in keep]
 
+    ranked = key_relations(graph, limit=5000)
+    infra = [e2 for e2 in graph["edges"] if e2["rel"] in ("resolves_to", "announced_by", "has_subdomain")]
     rels = [{"s": r["src"], "r": REL_LABELS.get(r["rel"], r["rel"]), "d": r["dst"], "c": r["confidence"],
              "e": "; ".join(r["evidence"])[:240], "x": r["sources"] != ["derived"]}
-            for r in key_relations(graph, limit=5000)]
+            for r in (ranked + infra)[:5000]]
 
     archive = None
     for f in report.results.of_kind("archive"):
@@ -136,6 +201,8 @@ def build_view(report: ScanReport) -> dict[str, Any]:
     for f in findings:
         kinds[f.kind] = kinds.get(f.kind, 0) + 1
     slug = re.sub(r"[^a-z0-9]+", "-", report.target.lower()).strip("-")[:40]
+    creds = credentials(report, graph)
+    staff = people(report, graph, creds)
     return {
         "tool": "ECHOINT", "version": report.tool_version, "target": report.target, "type": report.target_type.value,
         "slug": f"case-{slug}", "purpose": str(report.options.get("purpose") or ""),
@@ -147,7 +214,7 @@ def build_view(report: ScanReport) -> dict[str, Any]:
                                                                  "confidence": x["confidence"]} for x in edges]},
         "modules": [{"n": r.name, "st": r.status, "f": r.findings, "t": round(r.duration, 1),
                      "e": (r.error or "; ".join(r.notes))[:240]} for r in sorted(report.runs, key=lambda r: (r.stage, r.name))],
-        "identity": ident, "archive": archive,
+        "identity": ident, "archive": archive, "people": staff, "credentials": creds,
         "kinds": [{"k": k, "t": KIND_TITLES.get(k, k), "n": n} for k, n in sorted(kinds.items(), key=lambda kv: -kv[1])],
         "kindTitles": KIND_TITLES, "colors": KIND_COLORS,
     }

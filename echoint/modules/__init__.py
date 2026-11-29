@@ -9,6 +9,7 @@ from echoint.modules import (  # noqa: F401,E402
     breaches,
     dnsintel,
     email,
+    employees,
     enrich,
     harvest,
     ip,

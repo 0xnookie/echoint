@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 from xml.sax.saxutils import escape as xml_escape
 
+from echoint.core.exposure import credential_confidence, credential_data, link_people_to_emails, password_exposure
 from echoint.core.models import Relation, ScanReport, node_id, split_node
 
 # finding kind -> relation from its owner (the scan target or a pivoted sub-target)
@@ -55,12 +56,19 @@ def derive_relations(report: ScanReport, max_edges: int = 5000) -> list[Relation
         owner = _owner(report, f.target)
         rel = OWNER_RELATIONS.get(f.kind)
         conf = f.data.get("confidence") if f.data.get("confidence") in ("low", "medium", "high", "confirmed") else "medium"
+        data: dict = {}
+        exposure = password_exposure(f)
+        if exposure and not owner.startswith("domain:"):
+            # an identity's password left a breached service, or an infostealer captured its logins
+            rel = "credentials_stolen_by" if exposure == "stolen" else "password_leaked_in"
+            data = credential_data(f)
+            conf = credential_confidence(f)
         if rel:
             if is_domain and f.kind == "subdomain" and f.value == report.target:
                 pass
             else:
                 derived.append(Relation(owner, rel, node_id(f.kind, f.value), "derived", conf,
-                                        evidence=[f"{', '.join(f.sources)}"]))
+                                        evidence=[data.get("label") or f"{', '.join(f.sources)}"], data=data))
         if f.kind == "subdomain":
             for ip in f.data.get("ips", [])[:8]:
                 derived.append(Relation(node_id("subdomain", f.value), "resolves_to", node_id("ip", ip), "derived", "high"))
@@ -70,6 +78,10 @@ def derive_relations(report: ScanReport, max_edges: int = 5000) -> list[Relation
         if len(derived) >= max_edges:
             break
     root = node_id(report.target_type, report.target)
+    findings = list(report.results)
+    roots = [report.target] if report.target_type.value == "person" else []
+    explicit = {(r.src, r.dst) for r in report.results.relations}
+    derived += [r for r in link_people_to_emails(findings, roots) if (r.src, r.dst) not in explicit]
     for t in pivot_targets:
         child = _owner(report, t)
         if child != root and not any(r.dst == child for r in report.results.relations):

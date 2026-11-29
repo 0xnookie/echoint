@@ -1,9 +1,9 @@
 {
   "tool": "ECHOINT",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "target": "Jane Doe",
   "target_type": "person",
-  "started": "2026-11-29T14:33:35Z",
+  "started": "2026-11-29T17:04:15Z",
   "duration_seconds": 212.05,
   "options": {
     "purpose": "Demo case - fictional person and organisations"
@@ -1100,42 +1100,58 @@
       },
       {
         "src": "email:jane.doe@acme.example",
-        "rel": "infected_by",
+        "rel": "credentials_stolen_by",
         "dst": "stealer:Infostealer infection 2026-08-14",
-        "confidence": "medium",
+        "confidence": "high",
         "evidence": [
-          "hudsonrock (pivot)"
+          "credentials stolen by infostealer malware"
         ],
         "sources": [
           "derived"
         ],
-        "data": {}
+        "data": {
+          "exposure": "stolen",
+          "label": "credentials stolen by infostealer malware",
+          "basis": "infostealer log",
+          "stealer_family": "Lumma",
+          "corporate_logins": 7
+        }
       },
       {
         "src": "email:jane.doe@acme.example",
-        "rel": "exposed_in",
+        "rel": "password_leaked_in",
         "dst": "breach:Adobe",
         "confidence": "medium",
         "evidence": [
-          "xposedornot (pivot)"
+          "password leaked (format unknown)"
         ],
         "sources": [
           "derived"
         ],
-        "data": {}
+        "data": {
+          "exposure": "password",
+          "label": "password leaked (format unknown)",
+          "basis": "breach data classes",
+          "breach_date": "2013-10-04"
+        }
       },
       {
         "src": "email:jane.doe@acme.example",
-        "rel": "exposed_in",
+        "rel": "password_leaked_in",
         "dst": "breach:LinkedIn",
         "confidence": "medium",
         "evidence": [
-          "xposedornot (pivot)"
+          "password leaked (format unknown)"
         ],
         "sources": [
           "derived"
         ],
-        "data": {}
+        "data": {
+          "exposure": "password",
+          "label": "password leaked (format unknown)",
+          "basis": "breach data classes",
+          "breach_date": "2012-05-05"
+        }
       },
       {
         "src": "email:jane.doe@acme.example",

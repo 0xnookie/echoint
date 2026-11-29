@@ -10,7 +10,7 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white">
   <img alt="License AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue?style=flat-square">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-77%20passing-22c55e?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-89%20passing-22c55e?style=flat-square">
   <img alt="Sources" src="https://img.shields.io/badge/sources-45%2B-8f86ff?style=flat-square">
   <img alt="Passive by default" src="https://img.shields.io/badge/collection-passive-0ea5e9?style=flat-square">
   <img alt="Agent skill" src="https://img.shields.io/badge/agent-skill-d97757?style=flat-square">
@@ -56,6 +56,7 @@ echoint domain example.com --passive -o example.html
 echoint email someone@example.com
 echoint username janedoe
 echoint ip 203.0.113.7
+echoint console --cases cases/      # web console: switch between all your cases
 ```
 
 No API keys are needed to start. If `echoint` isn't on your PATH, `python -m echoint …` works the same way.
@@ -84,12 +85,41 @@ working in dark and light themes (`?theme=light`).
 <sub>The screenshots show a fictional demo case ([docs/demo/case.html](docs/demo/case.html)). Regenerate them with
 `python scripts/render_assets.py`.</sub>
 
+## The web console (all cases)
+
+`echoint console` opens every case in one app and lets you **switch between them**, like engagements in a
+pentest console. Pick a case from the switcher at the bottom left or from the **Cases** page; `Ctrl K` jumps
+to any view, case or finding.
+
+```bash
+echoint person "Jane Doe" --company ACME -q -o cases/jane-doe/01-person.json
+echoint domain acme.example --passive -q -o cases/acme/01-domain.json
+echoint console --cases cases/          # http://localhost:8765, opens your browser
+```
+
+<p align="center">
+  <img src="assets/screenshots/web-cases.png" alt="Cases page with the case switcher" width="49%">
+  <img src="assets/screenshots/web-domain.png" alt="Domain case overview" width="49%">
+</p>
+
+- **One folder per case.** The console reads `case.json` (from `echoint merge`) or merges every ECHOINT JSON
+  report in the folder on the fly. Single report files in the cases folder count as cases too.
+- **Live.** The case list is rebuilt on each request and checked every 15 s, so new scans appear without a
+  restart. The active case is remembered and deep-linkable (`?case=jane-doe`).
+- **Local only.** It binds to `127.0.0.1` by default because cases hold personal data, and serves nothing
+  from outside the console build and your cases folder.
+- **Stack:** Next.js 14 (App Router, static export), React 18, TypeScript, Tailwind CSS 3, Geist fonts,
+  lucide-react and next-themes. The built UI ships inside the Python package, so running it needs no
+  Node.js.
+
+The single-file `case.html` stays available for sharing one case offline.
+
 ## What it finds
 
 | Target | What you get |
 |---|---|
 | **Person** (name, plus optional email, username, company, domain, location, profile and page URLs) | Profiles from search dorks (with a search key) or from URLs you or your agent supply · **Wayback hunt** for vanity profile URLs on LinkedIn, Facebook, **MySpace**, XING, Google+, X, Instagram and about.me, reading archived headlines · **employer and role from team, about and imprint pages** · partner listings and register entries · GitHub, ORCID, OpenAlex and Wikidata records · OpenCorporates officer roles (key) · **verified email discovery** at the employer's domain · **profile pictures** · pivots into breaches, infostealers and accounts |
-| **Domain** | Subdomains from 10+ passive sources · DNS, SPF/DMARC/DKIM posture · SaaS and email providers · RDAP/WHOIS · Wayback and Common Crawl history (`.env`, backups, admin panels, secrets in URLs) · emails and names · breaches of the site · infostealer-infected staff and users · website crawl (tech, trackers, socials, security headers) · subdomain takeover · ASN, ports and CVEs |
+| **Domain** | **Current and former staff** with roles and first/last-seen dates · the address pattern and **which staff addresses leaked passwords** · Subdomains from 10+ passive sources · DNS, SPF/DMARC/DKIM posture · SaaS and email providers · RDAP/WHOIS · Wayback and Common Crawl history (`.env`, backups, admin panels, secrets in URLs) · emails and names · breaches of the site · infostealer-infected staff and users · website crawl (tech, trackers, socials, security headers) · subdomain takeover · ASN, ports and CVEs |
 | **Email** | Breaches and pastes (HIBP, XposedOrNot, LeakCheck) · infostealer infections · Gravatar profile and linked accounts · PGP keys · GitHub accounts from commits · provider, disposable and role-address checks |
 | **Username** | Live checks on 44 sites (self-testing detectors) · archived profiles on platforms that block live checks · GitHub profile, organisations, keys and **emails leaked in commits** · Keybase proofs · leaks and infostealer hits |
 | **IP** | Ports, CVEs, CPEs (Shodan InternetDB) · geolocation and ASN · RIR owner and abuse contact · PTR · co-hosted domains |
@@ -131,6 +161,42 @@ echoint person "Jane Doe" --company "ACME" --domain acme.example --location Berl
 | Facts *from* a weak or ambiguous profile | never attributed: no employer, location or email |
 | Organisation contact inboxes (`info@`, `hallo@`) | kept as organisation contacts, never attributed to the person |
 | Automatic pivots | only from **high**-confidence identifiers |
+
+## Organisations: staff and leaked credentials
+
+For an authorised assessment of an organisation (phishing simulation, social-engineering test, your own
+company), a domain scan maps who works there, who used to, and whose work address leaked a password.
+
+```bash
+echoint domain acme.example --org "ACME GmbH" --pivot --purpose "SE assessment, ticket SEC-42" -o case.html
+```
+
+- **Staff roster** (`employees` module), from public sources only:
+  - the organisation's team, about and imprint pages: current staff, roles and portraits (skipped with
+    `--passive`)
+  - archived versions of those pages in the Wayback Machine: people who were listed before and are gone
+    now become **former** staff, with first and last-seen dates
+  - LinkedIn and XING profile titles through a search API (`site:linkedin.com/in "ACME GmbH"`): no login and
+    no scraping of LinkedIn itself; "ex-", "former" and "ehemals" mark former staff
+  - public members of the organisation's GitHub org, verified by the org's website field
+- **Work addresses.** Addresses found on the site or in breach data are linked to staff by name
+  (`jane.doe@` ↔ Jane Doe). The dominant pattern (`first.last@acme.example`) gives every other staff
+  member a **probable** address, clearly marked as such.
+- **Leaked credentials.** `--pivot` breach-checks the harvested addresses and the pattern-built ones; only
+  addresses that turn up in breach or infostealer data become findings. The graph gets explicit edges:
+  - `email —password leaked in→ breach`, saying how it leaked: plaintext, easy-to-crack hash, strong hash,
+    password hint or unknown format (from HIBP data classes, XposedOrNot `password_risk` and LeakCheck
+    field names). Spam lists and fabricated breaches don't count.
+  - `email —credentials stolen by→ infostealer`, when malware captured the identity's saved logins
+  - `person —uses email→ email`, tying each exposure to a staff member
+
+  ECHOINT never retrieves, stores or shows passwords or hashes, only the fact and the date of exposure.
+- **In the console**, the **People** view lists staff by status, with work address and credential exposure
+  per person; the Overview and Exposure pages show a **Leaked credentials** table.
+
+<p align="center">
+  <img src="assets/screenshots/web-people.png" alt="People view: current and former staff with leaked credentials (fictional demo)" width="80%">
+</p>
 
 ## Working with cases (humans and AI agents)
 
@@ -179,7 +245,7 @@ override the file.
 | Key / setting | Unlocks |
 |---|---|
 | `hibp` | HIBP breached-account, paste and stealer-log search (domain lookups and Pwned Passwords are free) |
-| `brave`, `serpapi`, `google_cse` + `google_cse_cx`, or `settings.searxng_url` | Web search for `person-web` and `web-search` dorks. SearXNG is free if you self-host it |
+| `brave`, `serpapi`, `google_cse` + `google_cse_cx`, or `settings.searxng_url` | Web search for `person-web`, `web-search` and the LinkedIn/XING staff dorks of `employees`. SearXNG is free if you self-host it. Google's Custom Search JSON API takes no new customers and shuts down on 2027-01-01, and Bing's search APIs were retired in August 2025 |
 | `opencorporates` | Company officer roles with dates (`person-officers`) |
 | `hunter` | Emails, names and roles for a domain; email finder for people |
 | `github` | Code search, plus higher rate limits for the user and email modules |
@@ -214,7 +280,7 @@ rating.
 - **Archives:** `wayback`, `commoncrawl`, `wayback-profiles`
 - **DNS / infrastructure:** `dns`, `rdap`, `axfr` (active), `resolve`, `ip-enrich`, `internetdb`, `ipinfo`,
   `rdap-ip`, `ptr`, `reverse-ip`, `shodan`*
-- **People & email:** `pgp`, `web-search`†, `hunter`*, `github-code`*, `crawler` (active), `bing`/`duckduckgo`
+- **People & email:** `employees`, `pgp`, `web-search`†, `hunter`*, `github-code`*, `crawler` (active), `bing`/`duckduckgo`
   (opt-in scrapers), `email-intel`, `gravatar`, `pgp-email`, `github-email`, `emailrep`*
 - **Breaches & leaks:** `hibp`*, `hibp-domain`, `xposedornot`, `xposedornot-domain`, `leakcheck`,
   `hudsonrock`, `email-pivot` (`--pivot`)
@@ -253,8 +319,14 @@ line to `echoint/modules/sites.py` with a `known` username, then run `echoint si
 ```bash
 pip install -e ".[dev]"
 pytest                              # offline: httpx.MockTransport and a fake resolver
-python scripts/make_demo.py         # fictional demo case -> docs/demo/case.html
+python scripts/make_demo.py         # fictional demo cases -> docs/demo/, docs/demo-cases/
 python scripts/render_assets.py     # banner and screenshots (needs Edge/Chrome and Pillow)
+
+# web console UI (Node.js 18+)
+cd console && npm install
+echoint console --cases ../docs/demo-cases --no-open   # data server on :8765
+npm run dev                         # UI with hot reload on :3000, proxies /data to :8765
+npm run export                      # production build -> echoint/console_dist/ (shipped in the package)
 ```
 
 ## Responsible use

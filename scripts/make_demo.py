@@ -123,8 +123,118 @@ def demo() -> ScanReport:
     return r
 
 
+def demo_person2() -> ScanReport:
+    P = "person:Max Mustermann"
+    r = ScanReport(target="Max Mustermann", target_type=TargetType.PERSON, tool_version=__version__,
+                   options={"purpose": "Demo case - authorised assessment of ACME staff (fictional)"})
+    r.started = time.time() - 4 * 86400
+    add, rel = r.results.add, r.results.add_relation
+    add(Finding("account", "https://www.xing.com/profile/max_mustermann", "person-wayback",
+                {"site": "XING", "confidence": "high", "title": "Max Mustermann - IT-Leiter - ACME GmbH | XING"}))
+    rel(Relation(P, "has_account", "account:https://www.xing.com/profile/max_mustermann", "person-wayback", "high",
+                 evidence="Wayback Machine archive"))
+    add(Finding("organization", "ACME GmbH", "person-pages", {"role": "IT-Leiter"}))
+    rel(Relation(P, "works_at", "organization:ACME GmbH", "person-pages", "high", evidence="team page",
+                 data={"role": "IT-Leiter"}))
+    add(Finding("email", "m.mustermann@acme.example", "person-emails", {"confidence": "medium",
+                                                                       "verified_by": ["present in breach data"]}))
+    rel(Relation(P, "has_email", "email:m.mustermann@acme.example", "person-emails", "medium", evidence="breach data"))
+    add(Finding("breach", "Dropbox", "xposedornot (pivot)", {"title": "Dropbox", "breach_date": "2012-07-01",
+                                                              "data_classes": ["Email addresses", "Passwords"]},
+                severity="high", target="m.mustermann@acme.example"))
+    r.runs += [ModuleRun("person-pages", "ok", 3, 3, 3.2), ModuleRun("person-wayback", "ok", 2, 2, 41.0),
+               ModuleRun("person-emails", "ok", 1, 1, 18.5)]
+    r.finished = r.started + 63
+    return r
+
+
+def demo_domain() -> ScanReport:
+    r = ScanReport(target="acme.example", target_type=TargetType.DOMAIN, tool_version=__version__,
+                   options={"purpose": "Demo case - external footprint of ACME (fictional)"})
+    r.started = time.time() - 9 * 86400
+    add = r.results.add
+    for i, host in enumerate(["www", "mail", "vpn", "shop", "staging", "jira", "old"]):
+        ip = f"203.0.113.{10 + i}"
+        add(Finding("subdomain", f"{host}.acme.example", "crtsh", {"ips": [ip] if host != "old" else [],
+                                                                    "resolved": host != "old"}))
+        if host != "old":
+            add(Finding("ip", ip, "resolve", {"hostnames": [f"{host}.acme.example"], "asn": "AS64500 EXAMPLE-NET"}))
+    add(Finding("issue", "Possible subdomain takeover: old.acme.example", "resolve",
+                {"category": "takeover", "detail": "CNAME points to a non-existent GitHub Pages site"}, severity="high"))
+    add(Finding("issue", "No DMARC record", "dns", {"category": "email-security"}, severity="medium"))
+    add(Finding("url", "https://staging.acme.example/.env", "wayback", {"category": "sensitive-file",
+                                                                         "first_seen": "2021-03-02"}, severity="medium"))
+    add(Finding("stealer", "4 employee(s) and 37 user(s) of acme.example infected by infostealers", "hudsonrock",
+                {"employees": 4, "users": 37}, severity="critical"))
+    add(Finding("tech", "Microsoft 365", "dns", {"category": "email", "evidence": "MX"}))
+    add(Finding("port", "203.0.113.12:443", "ip-enrich", {"ip": "203.0.113.12"}))
+    add(Finding("vuln", "CVE-2024-3400", "ip-enrich", {"ips": ["203.0.113.12"]}, severity="low"))
+    add(Finding("archive", "web.archive.org: acme.example", "wayback", {"years_with_captures": ["2009", "2014", "2019", "2024"],
+                                                                        "first_capture": "2009-05-01", "last_capture": "2026-10-30"}))
+
+    # staff (fictional): current from the live team page / LinkedIn titles, former from archived team pages
+    org = "ACME GmbH"
+    add(Finding("organization", org, "employees", {"domain": "acme.example"}))
+    r.results.add_relation(Relation("organization:" + org, "has_domain", "domain:acme.example", "employees", "high",
+                                    ["organisation website"]))
+    staff = [
+        ("Jane Doe", "Head of Platform", "current", "2019-04", "2026-11", "high", "team page, LinkedIn", avatar("JD", (124, 92, 255), (236, 72, 153))),
+        ("Max Mustermann", "Geschäftsführer", "current", "2014-02", "2026-11", "high", "team page, archived team page", avatar("MM", (34, 197, 94), (14, 165, 233))),
+        ("Erika Musterfrau", "Head of Sales", "current", "2021-06", "2026-11", "high", "team page", avatar("EM", (245, 158, 11), (239, 68, 68))),
+        ("Tom Becker", "DevOps Engineer", "current", "2026-11", "2026-11", "medium", "LinkedIn", ""),
+        ("Lisa Weber", "Projektmanagerin", "former", "2016-03", "2022-09", "medium", "archived team page", ""),
+        ("Jonas Schmidt", "Senior Developer", "former", "2018-01", "2023-05", "medium", "archived team page, LinkedIn", ""),
+        ("Anna Klein", "Marketing", "unknown", "", "", "low", "XING", ""),
+    ]
+    for name, role, status, first, last, conf, srcs, img in staff:
+        data = {"role": role, "status": status, "organization": org, "first_seen": first, "last_seen": last,
+                "confidence": conf, "context": f"{status} staff · {srcs}",
+                "evidence_urls": ["https://acme.example/team" if "team page" in srcs else "https://www.linkedin.com/in/example"]}
+        if img:
+            data["avatar_data"] = img
+        add(Finding("person", name, "employees", data))
+        rel = "worked_at" if status == "former" else "works_at"
+        r.results.add_relation(Relation(f"person:{name}", rel, f"organization:{org}", "employees",
+                                        conf if status != "unknown" else "low", [f"{srcs} ({role})"],
+                                        data={"role": role, "status": status,
+                                              "as_of": last if status == "former" else f"since {first}"}))
+    # work addresses (pattern first.last) and their exposure - facts only, never passwords
+    for addr in ("jane.doe@acme.example", "max.mustermann@acme.example", "jonas.schmidt@acme.example",
+                 "tom.becker@acme.example"):
+        add(Finding("email", addr, "email-pivot", {"exposed": True}, severity="medium"))
+    add(Finding("email", "info@acme.example", "crawl", {"role_address": True}))
+    add(Finding("breach", "ExampleForum", "hibp", {"title": "Example Forum", "breach_date": "2019-08-14",
+                                                   "data_classes": ["Email addresses", "Passwords", "Usernames"],
+                                                   "verified": True}, severity="high", target="jane.doe@acme.example"))
+    add(Finding("breach", "ExampleForum", "hibp", {"title": "Example Forum", "breach_date": "2019-08-14",
+                                                   "data_classes": ["Email addresses", "Passwords", "Usernames"],
+                                                   "verified": True}, severity="high", target="jonas.schmidt@acme.example"))
+    add(Finding("breach", "PrintShop2021", "xposedornot", {"title": "PrintShop2021", "breach_date": "2021-02-01",
+                                                          "data_classes": ["Email addresses", "Passwords"],
+                                                          "password_risk": "plaintext"}, severity="high",
+                target="max.mustermann@acme.example"))
+    add(Finding("breach", "NewsletterTool", "hibp", {"title": "Newsletter Tool", "breach_date": "2023-04-02",
+                                                    "data_classes": ["Email addresses", "Names"]}, severity="medium",
+                target="max.mustermann@acme.example"))
+    add(Finding("stealer", "Credentials for tom.becker@acme.example captured by infostealer malware", "hudsonrock",
+                {"date_compromised": "2025-12-03", "stealer_family": "ExampleStealer", "corporate_services": 6,
+                 "advice": "Credentials saved on that computer are compromised: rotate passwords, revoke sessions."},
+                severity="critical", target="tom.becker@acme.example"))
+    r.runs += [ModuleRun("crtsh", "ok", 7, 7, 12.0), ModuleRun("wayback", "ok", 2, 2, 30.1),
+               ModuleRun("dns", "ok", 3, 3, 0.4), ModuleRun("hudsonrock", "ok", 1, 1, 2.0),
+               ModuleRun("employees", "ok", 8, 8, 41.7, notes=["7 people: 4 current, 2 former"]),
+               ModuleRun("resolve", "ok", 13, 6, 0.3, stage=2),
+               ModuleRun("email-pivot", "ok", 9, 9, 22.4, stage=3,
+                         notes=["address pattern first.last@acme.example (seen 2x); 5 staff address(es) derived from it"])]
+    r.finished = r.started + 51
+    return r
+
+
 if __name__ == "__main__":
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/demo")
     report = demo()
     for ext in ("html", "json"):
         print(write_report(report, out / f"case.{ext}"))
+    cases = Path(sys.argv[2] if len(sys.argv) > 2 else "docs/demo-cases")
+    for folder, rep in (("jane-doe", report), ("max-mustermann", demo_person2()), ("acme-example", demo_domain())):
+        print(write_report(rep, cases / folder / "case.json"))

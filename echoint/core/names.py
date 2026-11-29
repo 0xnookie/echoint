@@ -129,8 +129,8 @@ def profile_slugs(first: str, last: str) -> dict[str, list[str]]:
 
 
 # Platforms whose search titles reliably encode the person's role/employer.
-_LI_TITLE = re.compile(r"^(?P<name>[^|\-–—]+?)\s*[-–—]\s*(?P<rest>.+?)\s*\|\s*LinkedIn", re.I)
-_XING_TITLE = re.compile(r"^(?P<name>[^|\-–—]+?)\s*[-–—]\s*(?P<rest>.+?)\s*[-–—|]\s*XING", re.I)
+_LI_TITLE = re.compile(r"^(?P<name>[^|]+?)\s+[-–—]\s+(?P<rest>.+?)\s*\|\s*LinkedIn", re.I)
+_XING_TITLE = re.compile(r"^(?P<name>[^|]+?)\s+[-–—]\s+(?P<rest>.+?)\s*(?:\s[-–—]\s|\|)\s*XING", re.I)
 _LI_DESC_FIELDS = {
     "experience": r"(?:Experience|Berufserfahrung|Expérience|Experiencia|Ervaring|Esperienza)\s*:\s*([^·|]+)",
     "education": r"(?:Education|Ausbildung|Formation|Educación|Opleiding|Formazione)\s*:\s*([^·|]+)",

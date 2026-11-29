@@ -1,0 +1,1766 @@
+{
+  "tool": "ECHOINT",
+  "version": "1.2.0",
+  "target": "acme.example",
+  "target_type": "domain",
+  "started": "2026-11-20T17:07:47Z",
+  "duration_seconds": 51.0,
+  "options": {
+    "purpose": "Demo case - external footprint of ACME (fictional)"
+  },
+  "summary": {
+    "total": 39,
+    "by_kind": {
+      "issue": 2,
+      "stealer": 2,
+      "breach": 4,
+      "person": 7,
+      "organization": 1,
+      "email": 5,
+      "subdomain": 7,
+      "ip": 6,
+      "port": 1,
+      "vuln": 1,
+      "url": 1,
+      "tech": 1,
+      "archive": 1
+    },
+    "by_severity": {
+      "info": 25,
+      "low": 1,
+      "medium": 7,
+      "high": 4,
+      "critical": 2
+    },
+    "exposure_score": 100,
+    "entities": 32,
+    "relations": 49
+  },
+  "modules": [
+    {
+      "name": "crtsh",
+      "status": "ok",
+      "findings": 7,
+      "new": 7,
+      "duration": 12.0,
+      "error": null,
+      "notes": [],
+      "stage": 1
+    },
+    {
+      "name": "wayback",
+      "status": "ok",
+      "findings": 2,
+      "new": 2,
+      "duration": 30.1,
+      "error": null,
+      "notes": [],
+      "stage": 1
+    },
+    {
+      "name": "dns",
+      "status": "ok",
+      "findings": 3,
+      "new": 3,
+      "duration": 0.4,
+      "error": null,
+      "notes": [],
+      "stage": 1
+    },
+    {
+      "name": "hudsonrock",
+      "status": "ok",
+      "findings": 1,
+      "new": 1,
+      "duration": 2.0,
+      "error": null,
+      "notes": [],
+      "stage": 1
+    },
+    {
+      "name": "employees",
+      "status": "ok",
+      "findings": 8,
+      "new": 8,
+      "duration": 41.7,
+      "error": null,
+      "notes": [
+        "7 people: 4 current, 2 former"
+      ],
+      "stage": 1
+    },
+    {
+      "name": "resolve",
+      "status": "ok",
+      "findings": 13,
+      "new": 6,
+      "duration": 0.3,
+      "error": null,
+      "notes": [],
+      "stage": 2
+    },
+    {
+      "name": "email-pivot",
+      "status": "ok",
+      "findings": 9,
+      "new": 9,
+      "duration": 22.4,
+      "error": null,
+      "notes": [
+        "address pattern first.last@acme.example (seen 2x); 5 staff address(es) derived from it"
+      ],
+      "stage": 3
+    }
+  ],
+  "findings": [
+    {
+      "kind": "issue",
+      "value": "Possible subdomain takeover: old.acme.example",
+      "severity": "high",
+      "target": null,
+      "sources": [
+        "resolve"
+      ],
+      "data": {
+        "category": "takeover",
+        "detail": "CNAME points to a non-existent GitHub Pages site"
+      }
+    },
+    {
+      "kind": "issue",
+      "value": "No DMARC record",
+      "severity": "medium",
+      "target": null,
+      "sources": [
+        "dns"
+      ],
+      "data": {
+        "category": "email-security"
+      }
+    },
+    {
+      "kind": "stealer",
+      "value": "4 employee(s) and 37 user(s) of acme.example infected by infostealers",
+      "severity": "critical",
+      "target": null,
+      "sources": [
+        "hudsonrock"
+      ],
+      "data": {
+        "employees": 4,
+        "users": 37
+      }
+    },
+    {
+      "kind": "stealer",
+      "value": "Credentials for tom.becker@acme.example captured by infostealer malware",
+      "severity": "critical",
+      "target": "tom.becker@acme.example",
+      "sources": [
+        "hudsonrock"
+      ],
+      "data": {
+        "date_compromised": "2025-12-03",
+        "stealer_family": "ExampleStealer",
+        "corporate_services": 6,
+        "advice": "Credentials saved on that computer are compromised: rotate passwords, revoke sessions."
+      }
+    },
+    {
+      "kind": "breach",
+      "value": "ExampleForum",
+      "severity": "high",
+      "target": "jane.doe@acme.example",
+      "sources": [
+        "hibp"
+      ],
+      "data": {
+        "title": "Example Forum",
+        "breach_date": "2019-08-14",
+        "data_classes": [
+          "Email addresses",
+          "Passwords",
+          "Usernames"
+        ],
+        "verified": true
+      }
+    },
+    {
+      "kind": "breach",
+      "value": "ExampleForum",
+      "severity": "high",
+      "target": "jonas.schmidt@acme.example",
+      "sources": [
+        "hibp"
+      ],
+      "data": {
+        "title": "Example Forum",
+        "breach_date": "2019-08-14",
+        "data_classes": [
+          "Email addresses",
+          "Passwords",
+          "Usernames"
+        ],
+        "verified": true
+      }
+    },
+    {
+      "kind": "breach",
+      "value": "PrintShop2021",
+      "severity": "high",
+      "target": "max.mustermann@acme.example",
+      "sources": [
+        "xposedornot"
+      ],
+      "data": {
+        "title": "PrintShop2021",
+        "breach_date": "2021-02-01",
+        "data_classes": [
+          "Email addresses",
+          "Passwords"
+        ],
+        "password_risk": "plaintext"
+      }
+    },
+    {
+      "kind": "breach",
+      "value": "NewsletterTool",
+      "severity": "medium",
+      "target": "max.mustermann@acme.example",
+      "sources": [
+        "hibp"
+      ],
+      "data": {
+        "title": "Newsletter Tool",
+        "breach_date": "2023-04-02",
+        "data_classes": [
+          "Email addresses",
+          "Names"
+        ]
+      }
+    },
+    {
+      "kind": "person",
+      "value": "Anna Klein",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "employees"
+      ],
+      "data": {
+        "role": "Marketing",
+        "status": "unknown",
+        "organization": "ACME GmbH",
+        "first_seen": "",
+        "last_seen": "",
+        "confidence": "low",
+        "context": "unknown staff · XING",
+        "evidence_urls": [
+          "https://www.linkedin.com/in/example"
+        ]
+      }
+    },
+    {
+      "kind": "person",
+      "value": "Erika Musterfrau",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "employees"
+      ],
+      "data": {
+        "role": "Head of Sales",
+        "status": "current",
+        "organization": "ACME GmbH",
+        "first_seen": "2021-06",
+        "last_seen": "2026-11",
+        "confidence": "high",
+        "context": "current staff · team page",
+        "evidence_urls": [
+          "https://acme.example/team"
+        ],
+        "avatar_data": "data:image/png;base64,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"
+      }
+    },
+    {
+      "kind": "person",
+      "value": "Jane Doe",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "employees"
+      ],
+      "data": {
+        "role": "Head of Platform",
+        "status": "current",
+        "organization": "ACME GmbH",
+        "first_seen": "2019-04",
+        "last_seen": "2026-11",
+        "confidence": "high",
+        "context": "current staff · team page, LinkedIn",
+        "evidence_urls": [
+          "https://acme.example/team"
+        ],
+        "avatar_data": "data:image/png;base64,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"
+      }
+    },
+    {
+      "kind": "person",
+      "value": "Jonas Schmidt",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "employees"
+      ],
+      "data": {
+        "role": "Senior Developer",
+        "status": "former",
+        "organization": "ACME GmbH",
+        "first_seen": "2018-01",
+        "last_seen": "2023-05",
+        "confidence": "medium",
+        "context": "former staff · archived team page, LinkedIn",
+        "evidence_urls": [
+          "https://acme.example/team"
+        ]
+      }
+    },
+    {
+      "kind": "person",
+      "value": "Lisa Weber",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "employees"
+      ],
+      "data": {
+        "role": "Projektmanagerin",
+        "status": "former",
+        "organization": "ACME GmbH",
+        "first_seen": "2016-03",
+        "last_seen": "2022-09",
+        "confidence": "medium",
+        "context": "former staff · archived team page",
+        "evidence_urls": [
+          "https://acme.example/team"
+        ]
+      }
+    },
+    {
+      "kind": "person",
+      "value": "Max Mustermann",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "employees"
+      ],
+      "data": {
+        "role": "Geschäftsführer",
+        "status": "current",
+        "organization": "ACME GmbH",
+        "first_seen": "2014-02",
+        "last_seen": "2026-11",
+        "confidence": "high",
+        "context": "current staff · team page, archived team page",
+        "evidence_urls": [
+          "https://acme.example/team"
+        ],
+        "avatar_data": "data:image/png;base64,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"
+      }
+    },
+    {
+      "kind": "person",
+      "value": "Tom Becker",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "employees"
+      ],
+      "data": {
+        "role": "DevOps Engineer",
+        "status": "current",
+        "organization": "ACME GmbH",
+        "first_seen": "2026-11",
+        "last_seen": "2026-11",
+        "confidence": "medium",
+        "context": "current staff · LinkedIn",
+        "evidence_urls": [
+          "https://www.linkedin.com/in/example"
+        ]
+      }
+    },
+    {
+      "kind": "organization",
+      "value": "ACME GmbH",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "employees"
+      ],
+      "data": {
+        "domain": "acme.example"
+      }
+    },
+    {
+      "kind": "email",
+      "value": "jane.doe@acme.example",
+      "severity": "medium",
+      "target": null,
+      "sources": [
+        "email-pivot"
+      ],
+      "data": {
+        "exposed": true
+      }
+    },
+    {
+      "kind": "email",
+      "value": "jonas.schmidt@acme.example",
+      "severity": "medium",
+      "target": null,
+      "sources": [
+        "email-pivot"
+      ],
+      "data": {
+        "exposed": true
+      }
+    },
+    {
+      "kind": "email",
+      "value": "max.mustermann@acme.example",
+      "severity": "medium",
+      "target": null,
+      "sources": [
+        "email-pivot"
+      ],
+      "data": {
+        "exposed": true
+      }
+    },
+    {
+      "kind": "email",
+      "value": "tom.becker@acme.example",
+      "severity": "medium",
+      "target": null,
+      "sources": [
+        "email-pivot"
+      ],
+      "data": {
+        "exposed": true
+      }
+    },
+    {
+      "kind": "email",
+      "value": "info@acme.example",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "crawl"
+      ],
+      "data": {
+        "role_address": true
+      }
+    },
+    {
+      "kind": "subdomain",
+      "value": "jira.acme.example",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "crtsh"
+      ],
+      "data": {
+        "ips": [
+          "203.0.113.15"
+        ],
+        "resolved": true
+      }
+    },
+    {
+      "kind": "subdomain",
+      "value": "mail.acme.example",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "crtsh"
+      ],
+      "data": {
+        "ips": [
+          "203.0.113.11"
+        ],
+        "resolved": true
+      }
+    },
+    {
+      "kind": "subdomain",
+      "value": "old.acme.example",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "crtsh"
+      ],
+      "data": {
+        "ips": [],
+        "resolved": false
+      }
+    },
+    {
+      "kind": "subdomain",
+      "value": "shop.acme.example",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "crtsh"
+      ],
+      "data": {
+        "ips": [
+          "203.0.113.13"
+        ],
+        "resolved": true
+      }
+    },
+    {
+      "kind": "subdomain",
+      "value": "staging.acme.example",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "crtsh"
+      ],
+      "data": {
+        "ips": [
+          "203.0.113.14"
+        ],
+        "resolved": true
+      }
+    },
+    {
+      "kind": "subdomain",
+      "value": "vpn.acme.example",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "crtsh"
+      ],
+      "data": {
+        "ips": [
+          "203.0.113.12"
+        ],
+        "resolved": true
+      }
+    },
+    {
+      "kind": "subdomain",
+      "value": "www.acme.example",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "crtsh"
+      ],
+      "data": {
+        "ips": [
+          "203.0.113.10"
+        ],
+        "resolved": true
+      }
+    },
+    {
+      "kind": "ip",
+      "value": "203.0.113.10",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "resolve"
+      ],
+      "data": {
+        "hostnames": [
+          "www.acme.example"
+        ],
+        "asn": "AS64500 EXAMPLE-NET"
+      }
+    },
+    {
+      "kind": "ip",
+      "value": "203.0.113.11",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "resolve"
+      ],
+      "data": {
+        "hostnames": [
+          "mail.acme.example"
+        ],
+        "asn": "AS64500 EXAMPLE-NET"
+      }
+    },
+    {
+      "kind": "ip",
+      "value": "203.0.113.12",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "resolve"
+      ],
+      "data": {
+        "hostnames": [
+          "vpn.acme.example"
+        ],
+        "asn": "AS64500 EXAMPLE-NET"
+      }
+    },
+    {
+      "kind": "ip",
+      "value": "203.0.113.13",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "resolve"
+      ],
+      "data": {
+        "hostnames": [
+          "shop.acme.example"
+        ],
+        "asn": "AS64500 EXAMPLE-NET"
+      }
+    },
+    {
+      "kind": "ip",
+      "value": "203.0.113.14",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "resolve"
+      ],
+      "data": {
+        "hostnames": [
+          "staging.acme.example"
+        ],
+        "asn": "AS64500 EXAMPLE-NET"
+      }
+    },
+    {
+      "kind": "ip",
+      "value": "203.0.113.15",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "resolve"
+      ],
+      "data": {
+        "hostnames": [
+          "jira.acme.example"
+        ],
+        "asn": "AS64500 EXAMPLE-NET"
+      }
+    },
+    {
+      "kind": "port",
+      "value": "203.0.113.12:443",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "ip-enrich"
+      ],
+      "data": {
+        "ip": "203.0.113.12"
+      }
+    },
+    {
+      "kind": "vuln",
+      "value": "CVE-2024-3400",
+      "severity": "low",
+      "target": null,
+      "sources": [
+        "ip-enrich"
+      ],
+      "data": {
+        "ips": [
+          "203.0.113.12"
+        ]
+      }
+    },
+    {
+      "kind": "url",
+      "value": "https://staging.acme.example/.env",
+      "severity": "medium",
+      "target": null,
+      "sources": [
+        "wayback"
+      ],
+      "data": {
+        "category": "sensitive-file",
+        "first_seen": "2021-03-02"
+      }
+    },
+    {
+      "kind": "tech",
+      "value": "Microsoft 365",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "dns"
+      ],
+      "data": {
+        "category": "email",
+        "evidence": "MX"
+      }
+    },
+    {
+      "kind": "archive",
+      "value": "web.archive.org: acme.example",
+      "severity": "info",
+      "target": null,
+      "sources": [
+        "wayback"
+      ],
+      "data": {
+        "years_with_captures": [
+          "2009",
+          "2014",
+          "2019",
+          "2024"
+        ],
+        "first_capture": "2009-05-01",
+        "last_capture": "2026-10-30"
+      }
+    }
+  ],
+  "relations": [
+    {
+      "src": "organization:ACME GmbH",
+      "rel": "has_domain",
+      "dst": "domain:acme.example",
+      "confidence": "high",
+      "evidence": [
+        "organisation website"
+      ],
+      "sources": [
+        "employees"
+      ],
+      "data": {}
+    },
+    {
+      "src": "person:Anna Klein",
+      "rel": "works_at",
+      "dst": "organization:ACME GmbH",
+      "confidence": "low",
+      "evidence": [
+        "XING (Marketing)"
+      ],
+      "sources": [
+        "employees"
+      ],
+      "data": {
+        "role": "Marketing",
+        "status": "unknown",
+        "as_of": "since "
+      }
+    },
+    {
+      "src": "person:Erika Musterfrau",
+      "rel": "works_at",
+      "dst": "organization:ACME GmbH",
+      "confidence": "high",
+      "evidence": [
+        "team page (Head of Sales)"
+      ],
+      "sources": [
+        "employees"
+      ],
+      "data": {
+        "role": "Head of Sales",
+        "status": "current",
+        "as_of": "since 2021-06"
+      }
+    },
+    {
+      "src": "person:Jane Doe",
+      "rel": "works_at",
+      "dst": "organization:ACME GmbH",
+      "confidence": "high",
+      "evidence": [
+        "team page, LinkedIn (Head of Platform)"
+      ],
+      "sources": [
+        "employees"
+      ],
+      "data": {
+        "role": "Head of Platform",
+        "status": "current",
+        "as_of": "since 2019-04"
+      }
+    },
+    {
+      "src": "person:Jonas Schmidt",
+      "rel": "worked_at",
+      "dst": "organization:ACME GmbH",
+      "confidence": "medium",
+      "evidence": [
+        "archived team page, LinkedIn (Senior Developer)"
+      ],
+      "sources": [
+        "employees"
+      ],
+      "data": {
+        "role": "Senior Developer",
+        "status": "former",
+        "as_of": "2023-05"
+      }
+    },
+    {
+      "src": "person:Lisa Weber",
+      "rel": "worked_at",
+      "dst": "organization:ACME GmbH",
+      "confidence": "medium",
+      "evidence": [
+        "archived team page (Projektmanagerin)"
+      ],
+      "sources": [
+        "employees"
+      ],
+      "data": {
+        "role": "Projektmanagerin",
+        "status": "former",
+        "as_of": "2022-09"
+      }
+    },
+    {
+      "src": "person:Max Mustermann",
+      "rel": "works_at",
+      "dst": "organization:ACME GmbH",
+      "confidence": "high",
+      "evidence": [
+        "team page, archived team page (Geschäftsführer)"
+      ],
+      "sources": [
+        "employees"
+      ],
+      "data": {
+        "role": "Geschäftsführer",
+        "status": "current",
+        "as_of": "since 2014-02"
+      }
+    },
+    {
+      "src": "person:Tom Becker",
+      "rel": "works_at",
+      "dst": "organization:ACME GmbH",
+      "confidence": "medium",
+      "evidence": [
+        "LinkedIn (DevOps Engineer)"
+      ],
+      "sources": [
+        "employees"
+      ],
+      "data": {
+        "role": "DevOps Engineer",
+        "status": "current",
+        "as_of": "since 2026-11"
+      }
+    }
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "organization:ACME GmbH",
+        "kind": "organization",
+        "label": "ACME GmbH",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "domain:acme.example",
+        "kind": "domain",
+        "label": "acme.example",
+        "root": true,
+        "severity": "info"
+      },
+      {
+        "id": "person:Anna Klein",
+        "kind": "person",
+        "label": "Anna Klein",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "person:Erika Musterfrau",
+        "kind": "person",
+        "label": "Erika Musterfrau",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "person:Jane Doe",
+        "kind": "person",
+        "label": "Jane Doe",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "person:Jonas Schmidt",
+        "kind": "person",
+        "label": "Jonas Schmidt",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "person:Lisa Weber",
+        "kind": "person",
+        "label": "Lisa Weber",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "person:Max Mustermann",
+        "kind": "person",
+        "label": "Max Mustermann",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "person:Tom Becker",
+        "kind": "person",
+        "label": "Tom Becker",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "subdomain:www.acme.example",
+        "kind": "subdomain",
+        "label": "www.acme.example",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "ip:203.0.113.10",
+        "kind": "ip",
+        "label": "203.0.113.10",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "network:AS64500 EXAMPLE-NET",
+        "kind": "network",
+        "label": "AS64500 EXAMPLE-NET",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "subdomain:mail.acme.example",
+        "kind": "subdomain",
+        "label": "mail.acme.example",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "ip:203.0.113.11",
+        "kind": "ip",
+        "label": "203.0.113.11",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "subdomain:vpn.acme.example",
+        "kind": "subdomain",
+        "label": "vpn.acme.example",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "ip:203.0.113.12",
+        "kind": "ip",
+        "label": "203.0.113.12",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "subdomain:shop.acme.example",
+        "kind": "subdomain",
+        "label": "shop.acme.example",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "ip:203.0.113.13",
+        "kind": "ip",
+        "label": "203.0.113.13",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "subdomain:staging.acme.example",
+        "kind": "subdomain",
+        "label": "staging.acme.example",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "ip:203.0.113.14",
+        "kind": "ip",
+        "label": "203.0.113.14",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "subdomain:jira.acme.example",
+        "kind": "subdomain",
+        "label": "jira.acme.example",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "ip:203.0.113.15",
+        "kind": "ip",
+        "label": "203.0.113.15",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "subdomain:old.acme.example",
+        "kind": "subdomain",
+        "label": "old.acme.example",
+        "root": false,
+        "severity": "info"
+      },
+      {
+        "id": "stealer:4 employee(s) and 37 user(s) of acme.example infected by infostealers",
+        "kind": "stealer",
+        "label": "4 employee(s) and 37 user(s) of acme.example infected by infostealers",
+        "root": false,
+        "severity": "critical"
+      },
+      {
+        "id": "email:jane.doe@acme.example",
+        "kind": "email",
+        "label": "jane.doe@acme.example",
+        "root": false,
+        "severity": "medium"
+      },
+      {
+        "id": "email:max.mustermann@acme.example",
+        "kind": "email",
+        "label": "max.mustermann@acme.example",
+        "root": false,
+        "severity": "medium"
+      },
+      {
+        "id": "email:jonas.schmidt@acme.example",
+        "kind": "email",
+        "label": "jonas.schmidt@acme.example",
+        "root": false,
+        "severity": "medium"
+      },
+      {
+        "id": "email:tom.becker@acme.example",
+        "kind": "email",
+        "label": "tom.becker@acme.example",
+        "root": false,
+        "severity": "medium"
+      },
+      {
+        "id": "breach:ExampleForum",
+        "kind": "breach",
+        "label": "Example Forum",
+        "root": false,
+        "severity": "high"
+      },
+      {
+        "id": "breach:PrintShop2021",
+        "kind": "breach",
+        "label": "PrintShop2021",
+        "root": false,
+        "severity": "high"
+      },
+      {
+        "id": "breach:NewsletterTool",
+        "kind": "breach",
+        "label": "Newsletter Tool",
+        "root": false,
+        "severity": "medium"
+      },
+      {
+        "id": "stealer:Credentials for tom.becker@acme.example captured by infostealer malware",
+        "kind": "stealer",
+        "label": "Credentials for tom.becker@acme.example captured by infostealer malware",
+        "root": false,
+        "severity": "critical"
+      }
+    ],
+    "edges": [
+      {
+        "src": "organization:ACME GmbH",
+        "rel": "has_domain",
+        "dst": "domain:acme.example",
+        "confidence": "high",
+        "evidence": [
+          "organisation website"
+        ],
+        "sources": [
+          "employees"
+        ],
+        "data": {}
+      },
+      {
+        "src": "person:Anna Klein",
+        "rel": "works_at",
+        "dst": "organization:ACME GmbH",
+        "confidence": "low",
+        "evidence": [
+          "XING (Marketing)"
+        ],
+        "sources": [
+          "employees"
+        ],
+        "data": {
+          "role": "Marketing",
+          "status": "unknown",
+          "as_of": "since "
+        }
+      },
+      {
+        "src": "person:Erika Musterfrau",
+        "rel": "works_at",
+        "dst": "organization:ACME GmbH",
+        "confidence": "high",
+        "evidence": [
+          "team page (Head of Sales)"
+        ],
+        "sources": [
+          "employees"
+        ],
+        "data": {
+          "role": "Head of Sales",
+          "status": "current",
+          "as_of": "since 2021-06"
+        }
+      },
+      {
+        "src": "person:Jane Doe",
+        "rel": "works_at",
+        "dst": "organization:ACME GmbH",
+        "confidence": "high",
+        "evidence": [
+          "team page, LinkedIn (Head of Platform)"
+        ],
+        "sources": [
+          "employees"
+        ],
+        "data": {
+          "role": "Head of Platform",
+          "status": "current",
+          "as_of": "since 2019-04"
+        }
+      },
+      {
+        "src": "person:Jonas Schmidt",
+        "rel": "worked_at",
+        "dst": "organization:ACME GmbH",
+        "confidence": "medium",
+        "evidence": [
+          "archived team page, LinkedIn (Senior Developer)"
+        ],
+        "sources": [
+          "employees"
+        ],
+        "data": {
+          "role": "Senior Developer",
+          "status": "former",
+          "as_of": "2023-05"
+        }
+      },
+      {
+        "src": "person:Lisa Weber",
+        "rel": "worked_at",
+        "dst": "organization:ACME GmbH",
+        "confidence": "medium",
+        "evidence": [
+          "archived team page (Projektmanagerin)"
+        ],
+        "sources": [
+          "employees"
+        ],
+        "data": {
+          "role": "Projektmanagerin",
+          "status": "former",
+          "as_of": "2022-09"
+        }
+      },
+      {
+        "src": "person:Max Mustermann",
+        "rel": "works_at",
+        "dst": "organization:ACME GmbH",
+        "confidence": "high",
+        "evidence": [
+          "team page, archived team page (Geschäftsführer)"
+        ],
+        "sources": [
+          "employees"
+        ],
+        "data": {
+          "role": "Geschäftsführer",
+          "status": "current",
+          "as_of": "since 2014-02"
+        }
+      },
+      {
+        "src": "person:Tom Becker",
+        "rel": "works_at",
+        "dst": "organization:ACME GmbH",
+        "confidence": "medium",
+        "evidence": [
+          "LinkedIn (DevOps Engineer)"
+        ],
+        "sources": [
+          "employees"
+        ],
+        "data": {
+          "role": "DevOps Engineer",
+          "status": "current",
+          "as_of": "since 2026-11"
+        }
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "has_subdomain",
+        "dst": "subdomain:www.acme.example",
+        "confidence": "medium",
+        "evidence": [
+          "crtsh"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "subdomain:www.acme.example",
+        "rel": "resolves_to",
+        "dst": "ip:203.0.113.10",
+        "confidence": "high",
+        "evidence": [],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "ip:203.0.113.10",
+        "rel": "announced_by",
+        "dst": "network:AS64500 EXAMPLE-NET",
+        "confidence": "high",
+        "evidence": [],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "has_subdomain",
+        "dst": "subdomain:mail.acme.example",
+        "confidence": "medium",
+        "evidence": [
+          "crtsh"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "subdomain:mail.acme.example",
+        "rel": "resolves_to",
+        "dst": "ip:203.0.113.11",
+        "confidence": "high",
+        "evidence": [],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "ip:203.0.113.11",
+        "rel": "announced_by",
+        "dst": "network:AS64500 EXAMPLE-NET",
+        "confidence": "high",
+        "evidence": [],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "has_subdomain",
+        "dst": "subdomain:vpn.acme.example",
+        "confidence": "medium",
+        "evidence": [
+          "crtsh"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "subdomain:vpn.acme.example",
+        "rel": "resolves_to",
+        "dst": "ip:203.0.113.12",
+        "confidence": "high",
+        "evidence": [],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "ip:203.0.113.12",
+        "rel": "announced_by",
+        "dst": "network:AS64500 EXAMPLE-NET",
+        "confidence": "high",
+        "evidence": [],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "has_subdomain",
+        "dst": "subdomain:shop.acme.example",
+        "confidence": "medium",
+        "evidence": [
+          "crtsh"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "subdomain:shop.acme.example",
+        "rel": "resolves_to",
+        "dst": "ip:203.0.113.13",
+        "confidence": "high",
+        "evidence": [],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "ip:203.0.113.13",
+        "rel": "announced_by",
+        "dst": "network:AS64500 EXAMPLE-NET",
+        "confidence": "high",
+        "evidence": [],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "has_subdomain",
+        "dst": "subdomain:staging.acme.example",
+        "confidence": "medium",
+        "evidence": [
+          "crtsh"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "subdomain:staging.acme.example",
+        "rel": "resolves_to",
+        "dst": "ip:203.0.113.14",
+        "confidence": "high",
+        "evidence": [],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "ip:203.0.113.14",
+        "rel": "announced_by",
+        "dst": "network:AS64500 EXAMPLE-NET",
+        "confidence": "high",
+        "evidence": [],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "has_subdomain",
+        "dst": "subdomain:jira.acme.example",
+        "confidence": "medium",
+        "evidence": [
+          "crtsh"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "subdomain:jira.acme.example",
+        "rel": "resolves_to",
+        "dst": "ip:203.0.113.15",
+        "confidence": "high",
+        "evidence": [],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "ip:203.0.113.15",
+        "rel": "announced_by",
+        "dst": "network:AS64500 EXAMPLE-NET",
+        "confidence": "high",
+        "evidence": [],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "has_subdomain",
+        "dst": "subdomain:old.acme.example",
+        "confidence": "medium",
+        "evidence": [
+          "crtsh"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "infected_by",
+        "dst": "stealer:4 employee(s) and 37 user(s) of acme.example infected by infostealers",
+        "confidence": "medium",
+        "evidence": [
+          "hudsonrock"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "affiliated_with",
+        "dst": "organization:ACME GmbH",
+        "confidence": "medium",
+        "evidence": [
+          "employees"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "associated_with",
+        "dst": "person:Jane Doe",
+        "confidence": "high",
+        "evidence": [
+          "employees"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "associated_with",
+        "dst": "person:Max Mustermann",
+        "confidence": "high",
+        "evidence": [
+          "employees"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "associated_with",
+        "dst": "person:Erika Musterfrau",
+        "confidence": "high",
+        "evidence": [
+          "employees"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "associated_with",
+        "dst": "person:Tom Becker",
+        "confidence": "medium",
+        "evidence": [
+          "employees"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "associated_with",
+        "dst": "person:Lisa Weber",
+        "confidence": "medium",
+        "evidence": [
+          "employees"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "associated_with",
+        "dst": "person:Jonas Schmidt",
+        "confidence": "medium",
+        "evidence": [
+          "employees"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "associated_with",
+        "dst": "person:Anna Klein",
+        "confidence": "low",
+        "evidence": [
+          "employees"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "uses_email",
+        "dst": "email:jane.doe@acme.example",
+        "confidence": "medium",
+        "evidence": [
+          "email-pivot"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "uses_email",
+        "dst": "email:max.mustermann@acme.example",
+        "confidence": "medium",
+        "evidence": [
+          "email-pivot"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "uses_email",
+        "dst": "email:jonas.schmidt@acme.example",
+        "confidence": "medium",
+        "evidence": [
+          "email-pivot"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "domain:acme.example",
+        "rel": "uses_email",
+        "dst": "email:tom.becker@acme.example",
+        "confidence": "medium",
+        "evidence": [
+          "email-pivot"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "email:jane.doe@acme.example",
+        "rel": "password_leaked_in",
+        "dst": "breach:ExampleForum",
+        "confidence": "high",
+        "evidence": [
+          "password leaked (format unknown)"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {
+          "exposure": "password",
+          "label": "password leaked (format unknown)",
+          "basis": "breach data classes",
+          "breach_date": "2019-08-14",
+          "verified": true
+        }
+      },
+      {
+        "src": "email:jonas.schmidt@acme.example",
+        "rel": "password_leaked_in",
+        "dst": "breach:ExampleForum",
+        "confidence": "high",
+        "evidence": [
+          "password leaked (format unknown)"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {
+          "exposure": "password",
+          "label": "password leaked (format unknown)",
+          "basis": "breach data classes",
+          "breach_date": "2019-08-14",
+          "verified": true
+        }
+      },
+      {
+        "src": "email:max.mustermann@acme.example",
+        "rel": "password_leaked_in",
+        "dst": "breach:PrintShop2021",
+        "confidence": "high",
+        "evidence": [
+          "password leaked in plaintext"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {
+          "exposure": "plaintext",
+          "label": "password leaked in plaintext",
+          "basis": "XposedOrNot password_risk",
+          "breach_date": "2021-02-01"
+        }
+      },
+      {
+        "src": "email:max.mustermann@acme.example",
+        "rel": "exposed_in",
+        "dst": "breach:NewsletterTool",
+        "confidence": "medium",
+        "evidence": [
+          "hibp"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {}
+      },
+      {
+        "src": "email:tom.becker@acme.example",
+        "rel": "credentials_stolen_by",
+        "dst": "stealer:Credentials for tom.becker@acme.example captured by infostealer malware",
+        "confidence": "high",
+        "evidence": [
+          "credentials stolen by infostealer malware"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {
+          "exposure": "stolen",
+          "label": "credentials stolen by infostealer malware",
+          "basis": "infostealer log",
+          "date_compromised": "2025-12-03",
+          "stealer_family": "ExampleStealer",
+          "corporate_logins": 6
+        }
+      },
+      {
+        "src": "person:Jane Doe",
+        "rel": "uses_email",
+        "dst": "email:jane.doe@acme.example",
+        "confidence": "high",
+        "evidence": [
+          "address follows the first.last pattern"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {
+          "pattern": "first.last"
+        }
+      },
+      {
+        "src": "person:Max Mustermann",
+        "rel": "uses_email",
+        "dst": "email:max.mustermann@acme.example",
+        "confidence": "high",
+        "evidence": [
+          "address follows the first.last pattern"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {
+          "pattern": "first.last"
+        }
+      },
+      {
+        "src": "person:Tom Becker",
+        "rel": "uses_email",
+        "dst": "email:tom.becker@acme.example",
+        "confidence": "high",
+        "evidence": [
+          "address follows the first.last pattern"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {
+          "pattern": "first.last"
+        }
+      },
+      {
+        "src": "person:Jonas Schmidt",
+        "rel": "uses_email",
+        "dst": "email:jonas.schmidt@acme.example",
+        "confidence": "high",
+        "evidence": [
+          "address follows the first.last pattern"
+        ],
+        "sources": [
+          "derived"
+        ],
+        "data": {
+          "pattern": "first.last"
+        }
+      }
+    ]
+  }
+}

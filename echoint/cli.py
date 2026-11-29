@@ -43,6 +43,7 @@ examples:
   echoint show case/jane.json --summary            # compact view for humans and AI agents
   echoint show case/jane.json --relations --min-confidence medium
   echoint merge a.json b.json -o case.html         # combine scans into one case
+  echoint console --cases cases/                   # web console: switch between all cases
   echoint scan <anything>                       # auto-detect the target type
   echoint password                              # k-anonymity check against Pwned Passwords
   echoint sources                               # list modules and API-key status
@@ -89,6 +90,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--json", action="store_true", help="print the full JSON report to stdout (nothing else)")
     s.add_argument("--purpose", default="", metavar="TEXT", help="document why this target is assessed (in reports)")
     s.add_argument("--no-avatars", action="store_true", help="do not download/embed profile pictures")
+    s.add_argument("--org", default="", metavar="NAME",
+                   help="domain scans: organisation name for employee discovery (default: the website's name)")
     s.add_argument("--scrape-search", action="store_true",
                    help="allow scraping Bing/DuckDuckGo when no search API key is configured (unreliable)")
 
@@ -161,6 +164,13 @@ def build_parser() -> argparse.ArgumentParser:
                     help="output file(s): .html .json .md .csv .graphml")
     mg.add_argument("--title", help="case title (default: first report's target)")
 
+    co = sub.add_parser("console", parents=[common], help="open the multi-case web console (switch between cases)")
+    co.add_argument("--cases", default="cases", metavar="DIR",
+                    help="folder with one sub-folder per case (default ./cases)")
+    co.add_argument("--host", default="127.0.0.1", help="bind address (default 127.0.0.1 - cases hold personal data)")
+    co.add_argument("--port", type=int, default=8765)
+    co.add_argument("--no-open", action="store_true", help="do not open a browser")
+
     sk = sub.add_parser("install-skill", parents=[common], help="install the ECHOINT agent skill (SKILL.md)")
     sk.add_argument("--dir", metavar="PATH",
                     help="skills directory (default: your user skills folder; a project skills folder for one project)")
@@ -222,7 +232,7 @@ def _options(args: argparse.Namespace) -> ScanOptions:
         enrich=not args.no_enrich, pivot=args.pivot, limit=args.limit, wayback_limit=args.wayback_limit,
         max_resolve=args.max_resolve, max_enrich_ips=args.max_enrich_ips, max_pivot=args.max_pivot,
         crawl_pages=args.crawl_pages, module_timeout=args.module_timeout, scrape_search=args.scrape_search,
-        person=hints, purpose=args.purpose, avatars=not args.no_avatars,
+        person=hints, purpose=args.purpose, avatars=not args.no_avatars, org_name=args.org,
     )
 
 
@@ -328,6 +338,40 @@ def _merge(args: argparse.Namespace, console: Console) -> int:
         return 2
     case = merge_reports([load_report(p) for p in paths], title=args.title)
     _emit_outputs(console, case, args.output, case.target, False)
+    return 0
+
+
+def _console_cmd(args: argparse.Namespace, console: Console) -> int:
+    import webbrowser
+
+    from echoint.console_server import DIST, discover, serve
+
+    root = Path(args.cases).expanduser().resolve()
+    if not root.is_dir():
+        console.print(f"[red]error:[/red] cases folder not found: {escape(str(root))}")
+        console.print("[dim]Write scans into it, e.g. `echoint person \"Jane Doe\" -o cases/jane-doe/01.json`.[/dim]")
+        return 2
+    if not (DIST / "index.html").is_file():
+        console.print("[red]error:[/red] the console UI is not built - run `npm install && npm run export` in console/")
+        return 2
+    if args.host not in ("127.0.0.1", "localhost", "::1"):
+        console.print("[yellow]warning:[/yellow] serving cases beyond localhost exposes personal data to your network")
+    try:
+        server = serve(root, args.host, args.port)
+    except OSError as exc:
+        console.print(f"[red]error:[/red] cannot listen on {args.host}:{args.port} ({escape(str(exc))})")
+        return 2
+    url = f"http://{'localhost' if args.host in ('127.0.0.1', '::1') else args.host}:{server.server_address[1]}/"
+    console.print(f"[bold]ECHOINT console[/bold] {url}  [dim]· {len(discover(root))} case(s) in {escape(str(root))}"
+                  " · Ctrl+C to stop[/dim]")
+    if not args.no_open:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
     return 0
 
 
@@ -506,6 +550,8 @@ def main(argv: list[str] | None = None) -> int:
             return _merge(args, console)
         if args.command == "install-skill":
             return _install_skill(args, console)
+        if args.command == "console":
+            return _console_cmd(args, console)
         if args.command == "password":
             return asyncio.run(_password(args, console))
         if args.command == "sources":

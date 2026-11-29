@@ -160,6 +160,53 @@ def org_page_links(page: str, base: str, limit: int = 8) -> list[str]:
     return found[:limit]
 
 
+_NAME_TOKEN = r"[A-ZÄÖÜ][a-zäöüßéèáàíóúñç'\-]{1,24}"
+_PEOPLE_RE = re.compile(
+    rf"(?<![\w])((?:Dr\.\s+|Prof\.\s+)?{_NAME_TOKEN}(?:\s+(?:von|van|de|der|den|da|di|du|le|la|zu)?\s*{_NAME_TOKEN}){{1,2}})"
+    r"\s*[·|,:–—\-]?\s*(?:\(\s*)?"
+    rf"({ROLE_RE.pattern})"
+)
+_NOT_NAMES = {
+    "unser", "unsere", "unser team", "team", "our", "the", "meet", "kontakt", "contact", "uber", "über", "uns", "jobs",
+    "karriere", "careers", "head", "senior", "junior", "lead", "ihr", "ihre", "mehr", "neue", "neuer", "wir", "suchen",
+    "about", "people", "management", "leadership", "board", "vorstand", "impressum", "imprint", "datenschutz",
+    "privacy", "home", "news", "blog", "partner", "kunden", "clients", "services", "leistungen", "projekte", "agentur",
+    "geschäftsführer", "geschäftsführung", "inhaber", "owner", "founder", "gründer", "manager", "developer",
+}
+
+
+def extract_people(text: str, limit: int = 200) -> list[tuple[str, str]]:
+    """(name, role) pairs from team/about/imprint page text: 'Jane Doe · Head of Platform', 'Geschäftsführer: ...'.
+
+    Heuristic: two or three capitalised words directly followed by a role keyword. Common page words are
+    filtered out; results are leads that callers should score, not facts.
+    """
+    out: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for m in _PEOPLE_RE.finditer(text):
+        words = m.group(1).split()
+        while words and words[0].lower() in _NOT_NAMES:   # "Team Jane Doe" -> "Jane Doe"
+            words = words[1:]
+        name = " ".join(words)
+        role = " ".join(m.group(2).split())
+        tokens = [t.lower() for t in words if t.lower() not in ("dr.", "prof.")]
+        if any(t in _NOT_NAMES for t in tokens) or len(tokens) < 2 or name.lower() in seen:
+            continue
+        seen.add(name.lower())
+        out.append((name, role))
+        if len(out) >= limit:
+            break
+    # "Geschäftsführer: Jane Doe, John Smith" (imprint style: role first)
+    for m in re.finditer(rf"({ROLE_RE.pattern})\s*:\s*((?:{_NAME_TOKEN}\s+{_NAME_TOKEN}(?:,\s*|\s+und\s+|\s+and\s+)?)+)", text):
+        role = " ".join(m.group(1).split())
+        for name in re.split(r",\s*|\s+und\s+|\s+and\s+", m.group(m.lastindex or 2)):
+            name = " ".join(name.split())
+            if len(name.split()) >= 2 and name.lower() not in seen and not any(t.lower() in _NOT_NAMES for t in name.split()):
+                seen.add(name.lower())
+                out.append((name, role))
+    return out
+
+
 _IMG_RE = re.compile(r"<img\b[^>]*>", re.I)
 _ATTR_RE = re.compile(r'([\w:-]+)\s*=\s*(?:"([^"]*)"|\'([^\']*)\')')
 _NOT_A_PORTRAIT = re.compile(r"logo|icon|sprite|placeholder|favicon|badge|banner|\.svg(?:$|\?)|data:image/svg", re.I)

@@ -17,7 +17,12 @@ SENSITIVE_CLASSES = {"passwords", "password hints", "credit cards", "bank accoun
                      "passport numbers", "partial credit card data", "historical passwords"}
 
 
-def breach_severity(data_classes: list[str]) -> str:
+def breach_severity(data_classes: list[str], flags: dict[str, Any] | None = None) -> str:
+    flags = flags or {}
+    if flags.get("fabricated") or flags.get("spam_list"):
+        return "low"          # fabricated data or a spam list: the address circulated, credentials didn't
+    if flags.get("stealer_log"):
+        return "critical"
     lowered = {c.lower() for c in data_classes}
     if lowered & SENSITIVE_CLASSES:
         return "high"
@@ -34,6 +39,9 @@ def hibp_breach_data(b: dict[str, Any]) -> dict[str, Any]:
         "data_classes": b.get("DataClasses", []),
         "verified": b.get("IsVerified"),
         "sensitive": b.get("IsSensitive"),
+        # flags that change how much a breach says about real credentials
+        "stealer_log": bool(b.get("IsStealerLog")), "fabricated": bool(b.get("IsFabricated")),
+        "spam_list": bool(b.get("IsSpamList")), "malware": bool(b.get("IsMalware")),
         "description": strip_tags(b.get("Description", ""))[:600],
     }
 
@@ -67,7 +75,7 @@ class _HibpBase(Module):
 @register
 class HibpEmail(_HibpBase):
     name = "hibp"
-    description = "Have I Been Pwned: breaches, pastes (and stealer logs on Pwned 5+) for an email"
+    description = "Have I Been Pwned: breaches, pastes (stealer logs on Pro plans, for verified domains) for an email"
     targets = (TargetType.EMAIL,)
     category = "breaches"
     requires_key = "hibp"
@@ -83,7 +91,7 @@ class HibpEmail(_HibpBase):
         )
         for b in breaches or []:
             data = hibp_breach_data(b)
-            yield self.F(Kind.BREACH, b.get("Name") or data["title"], data, severity=breach_severity(data["data_classes"]))
+            yield self.F(Kind.BREACH, b.get("Name") or data["title"], data, severity=breach_severity(data["data_classes"], data))
         pastes = await ctx.http.get_json(f"{HIBP}/pasteaccount/{acct}", headers=self.headers(ctx), retries=4)
         for p in pastes or []:
             pid = f"{p.get('Source')}/{p.get('Id')}"
@@ -91,9 +99,14 @@ class HibpEmail(_HibpBase):
                 "title": p.get("Title") or "", "date": (p.get("Date") or "")[:10],
                 "emails_in_paste": p.get("EmailCount"), "source": p.get("Source"),
             }, severity="medium")
+        if any(b.get("IsStealerLog") for b in breaches or []):
+            self.note("address appears in a HIBP stealer-log corpus (credentials captured by malware)")
         if sub.get("IncludesStealerLogs"):
-            domains = await ctx.http.get_json(f"{HIBP}/stealerlogsbyemail/{acct}", headers=self.headers(ctx),
-                                              none_on=(404, 403))
+            resp = await ctx.http.get(f"{HIBP}/stealerlogsbyemail/{acct}", headers=self.headers(ctx))
+            domains = resp.json() if resp.status_code == 200 and resp.text.strip() else None
+            if resp.status_code == 403:
+                # only answered for domains verified in your HIBP dashboard: no answer is not "clean"
+                self.note("stealer-log websites unavailable: the address's domain isn't verified in your HIBP account")
             if domains:
                 yield self.F(Kind.STEALER, f"Credentials for {email} captured by infostealer malware", {
                     "websites": domains[:100], "source_detail": "HIBP stealer logs",
@@ -112,7 +125,7 @@ class HibpDomain(_HibpBase):
         for b in breaches or []:
             data = hibp_breach_data(b)
             data["scope"] = "the website itself was breached"
-            yield self.F(Kind.BREACH, b.get("Name") or data["title"], data, severity=breach_severity(data["data_classes"]))
+            yield self.F(Kind.BREACH, b.get("Name") or data["title"], data, severity=breach_severity(data["data_classes"], data))
         if not ctx.config.key("hibp"):
             return
         await self.configure_rate(ctx)
@@ -123,13 +136,36 @@ class HibpDomain(_HibpBase):
         if resp.status_code == 404:
             return
         ctx.http.check(resp)
-        for alias, names in (resp.json() or {}).items():
+        hits = resp.json() or {}
+        # the public breach catalogue (no key) says which data classes - e.g. passwords - each breach leaked
+        catalogue = {b.get("Name"): b for b in await ctx.http.get_json(f"{HIBP}/breaches",
+                                                                      headers={"Accept": "application/json"}) or []}
+        for alias, names in hits.items():
             email = f"{alias}@{domain}"
             yield self.F(Kind.EMAIL, email, {"breaches": names, "context": "HIBP domain search"},
                          severity="medium")
             for name in names:
-                yield self.F(Kind.BREACH, name, {"title": name, "scope": "affects addresses at this domain"},
-                             severity="medium", target=email)
+                b = catalogue.get(name)
+                data = hibp_breach_data(b) if b else {"title": name}
+                if b and (b.get("IsSensitive") or b.get("IsRetired")):
+                    # sensitive breaches (adult sites etc.) reveal special-category data about named staff:
+                    # keep the exposure fact, withhold the service
+                    name = "Sensitive breach (withheld)" if b.get("IsSensitive") else name
+                    data = {"title": name, "data_classes": data.get("data_classes", []), "verified": data.get("verified"),
+                            "added": data.get("added"), "sensitive": bool(b.get("IsSensitive")),
+                            "retired": bool(b.get("IsRetired"))}
+                yield self.F(Kind.BREACH, name, data, target=email,
+                             severity=breach_severity(data.get("data_classes") or [], data))
+        sub = await self.configure_rate(ctx)
+        if sub.get("IncludesStealerLogs"):
+            logs = await ctx.http.get_json(f"{HIBP}/stealerlogsbyemaildomain/{domain}", headers=self.headers(ctx),
+                                           none_on=(404, 403)) or {}
+            for alias, sites in logs.items():
+                email = f"{alias}@{domain}"
+                yield self.F(Kind.EMAIL, email, {"context": "HIBP stealer logs"}, severity="high")
+                yield self.F(Kind.STEALER, f"Credentials for {email} captured by infostealer malware", {
+                    "websites": (sites or [])[:100], "source_detail": "HIBP stealer logs",
+                }, severity="critical", target=email)
 
 
 @register
@@ -158,7 +194,7 @@ class XposedOrNotEmail(Module):
         metrics = data.get("BreachMetrics") or {}
         risk = (metrics.get("risk") or [{}])[0] if isinstance(metrics, dict) else {}
         if details:
-            yield self.F(Kind.INFO, f"XposedOrNot exposure score {risk.get('risk_score', '?')}/100 "
+            yield self.F(Kind.INFO, f"XposedOrNot risk score {risk.get('risk_score', '?')} "
                          f"({risk.get('risk_label', 'unknown')}) across {len(details)} breaches",
                          {"password_strength": (metrics.get("passwords_strength") or [{}])[0],
                           "yearly": (metrics.get("yearwise_details") or [{}])[0]})
@@ -210,6 +246,9 @@ class LeakCheck(Module):
         for src in data.get("sources") or []:
             yield self.F(Kind.BREACH, src.get("name", "unknown"), {
                 "title": src.get("name"), "breach_date": src.get("date") or "", "data_classes": [],
+                # the free API reports leaked field names for the address overall, not per source:
+                # the edge is a low-confidence "some source leaked a password", never one leak per source
+                "password_leaked": "password" in fields, "password_scope": "address",
             }, severity=sev)
         yield self.F(Kind.INFO, f"LeakCheck: found in {data.get('found', 0)} leak(s)",
                      {"leaked_fields": fields})
@@ -243,9 +282,8 @@ class HudsonRock(Module):
             yield self.F(Kind.STEALER, f"Infostealer infection {date or '(date unknown)'}", {
                 "date_compromised": date,
                 "stealer_family": s.get("stealer_family") or "",
-                "computer_name": s.get("computer_name"), "operating_system": s.get("operating_system"),
-                "malware_path": s.get("malware_path"), "antiviruses": s.get("antiviruses") or [],
-                "ip": s.get("ip"),
+                # device name, IP and malware path identify a private machine: not kept (data minimisation)
+                "operating_system": s.get("operating_system"), "antiviruses": s.get("antiviruses") or [],
                 "corporate_services": s.get("total_corporate_services"),
                 "user_services": s.get("total_user_services"),
                 "advice": "Credentials saved on that computer are compromised: rotate passwords, revoke sessions.",
@@ -262,9 +300,11 @@ class HudsonRock(Module):
         employees, users = _int(data.get("employees")), _int(data.get("users"))
         third = _int(data.get("third_parties"))
         if employees or users or third:
-            sev = "critical" if employees else "high"
+            sev = "critical" if employees else "high" if users else "medium"
             urls = (data.get("data") or {})
-            yield self.F(Kind.STEALER, f"{employees} employee(s) and {users} user(s) of {domain} infected by infostealers", {
+            title = (f"{employees} employee(s) and {users} user(s) of {domain} infected by infostealers" if employees or users
+                     else f"{third} third-party computer(s) with {domain}-related logins infected by infostealers")
+            yield self.F(Kind.STEALER, title, {
                 "employees": employees, "users": users, "third_parties": third, "total": data.get("total"),
                 "top_employee_urls": [u.get("url") for u in (urls.get("employees_urls") or [])[:15]],
                 "top_user_urls": [u.get("url") for u in (urls.get("clients_urls") or [])[:15]],
@@ -302,13 +342,37 @@ class EmailPivot(Module):
 
     async def run(self, domain: str, ctx: Context) -> AsyncIterator[Finding]:
         emails = sorted({f.value for f in ctx.results.of_kind(Kind.EMAIL)
-                         if f.target is None and is_subdomain(f.value.rpartition("@")[2], domain)})
+                         if f.target is None and is_subdomain(f.value.rpartition("@")[2], domain)
+                         and not f.data.get("role_address")})
+        # staff found by the employees module: check their addresses too, built from the address pattern
+        # observed at this domain (only addresses that turn up in breach data become findings)
+        from echoint.core.exposure import apply_pattern, email_pattern
+
+        findings = list(ctx.results)
+        pattern = email_pattern(findings, domain)
+        guessed: list[str] = []
+        if pattern and pattern[1] < 2:
+            self.note(f"address pattern {pattern[0]}@{domain} rests on one address - staff addresses not derived")
+            pattern = None
+        elif pattern and not ctx.options.purpose:
+            self.note("staff addresses are only derived and breach-checked with a documented --purpose")
+            pattern = None
+        if pattern:
+            for f in ctx.results.of_kind(Kind.PERSON):
+                if f.data.get("status") in ("current", "former") and (addr := apply_pattern(f.value, pattern[0], domain)):
+                    if addr not in emails and addr not in guessed:
+                        guessed.append(addr)
+            self.note(f"address pattern {pattern[0]}@{domain} (seen {pattern[1]}x); "
+                      f"{len(guessed)} staff address(es) derived from it")
+        emails = emails + guessed
         if not emails:
             self.note("no on-domain emails to pivot on")
             return
         from echoint.modules.pivot import run_pivots
 
         emails = emails[: ctx.options.max_pivot]
+        if len(emails) > 25:
+            self.note("XposedOrNot's free API allows 25 breach-analytics lookups an hour; later ones may fail")
         names = {TargetType.EMAIL: ["hibp", "xposedornot", "hudsonrock"]}
         failures: dict[str, int] = {}
         hits: set[str] = set()
@@ -317,6 +381,10 @@ class EmailPivot(Module):
                 hits.add(item.target or "")
             yield item
         for email in hits:
-            yield self.F(Kind.EMAIL, email, {"exposed": True}, severity="medium")
+            data = {"exposed": True}
+            if email in guessed:
+                data.update(context=f"derived from the {pattern[0]} pattern; confirmed to exist by breach data",
+                            pattern=pattern[0])
+            yield self.F(Kind.EMAIL, email, data, severity="medium")
         self.note(f"checked {len(emails)} email(s); {len(hits)} exposed"
                   + (f"; failures: {failures}" if failures else ""))

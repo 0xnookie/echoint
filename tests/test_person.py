@@ -302,6 +302,17 @@ def test_person_pages_reads_employer_site_and_provided_pages(make_ctx):
     assert role_addr.data["role_address"] is True  # organisation contact, not the person's address
 
 
+def test_person_pages_missing_provided_page_is_no_evidence(make_ctx):
+    from echoint.modules.person import PersonPages
+
+    ctx = make_ctx(lambda req: httpx.Response(404), options=opts(pages=["https://directory.example/gone"]),
+                   target_type=TargetType.PERSON)
+    mod = PersonPages()
+    out = collect(mod, "Jane Doe", ctx)
+    assert not any("directory.example/gone" in getattr(x, "value", getattr(x, "dst", "")) for x in out)
+    assert any("page not found, not used as evidence" in n for n in mod.notes)
+
+
 def test_person_officers_opencorporates(make_ctx):
     from echoint.modules.person import PersonOfficers
 

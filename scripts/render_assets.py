@@ -51,11 +51,27 @@ def shot(url: str, out: Path, width: int, height: int, wait_ms: int = 6000) -> N
 
 def main() -> None:
     sys.path.insert(0, str(ROOT))
-    subprocess.run([sys.executable, str(ROOT / "scripts" / "make_demo.py"), str(ROOT / "docs" / "demo")], check=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "make_demo.py"), str(ROOT / "docs" / "demo"),
+                    str(ROOT / "docs" / "demo-cases")], check=True)
     demo = (ROOT / "docs" / "demo" / "case.html").as_uri()
     shot((ROOT / "assets" / "banner.html").as_uri(), ROOT / "assets" / "banner.png", 2560, 840, 1500)
     for view, h in (("overview", 1240), ("identity", 1100), ("graph", 1000), ("findings", 1000)):
         shot(f"{demo}#/{view}", ROOT / "assets" / "screenshots" / f"console-{view}.png", 1600, h)
+
+    # multi-case web console (`echoint console`) over the fictional demo cases
+    import threading
+
+    from echoint.console_server import serve
+
+    server = serve(ROOT / "docs" / "demo-cases", "127.0.0.1", 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        shot(f"{base}/cases/?case=jane-doe", ROOT / "assets" / "screenshots" / "web-cases.png", 1600, 1000, 7000)
+        shot(f"{base}/?case=acme-example", ROOT / "assets" / "screenshots" / "web-domain.png", 1600, 1240, 7000)
+        shot(f"{base}/people/?case=acme-example", ROOT / "assets" / "screenshots" / "web-people.png", 1600, 1180, 7000)
+    finally:
+        server.shutdown()
 
 
 if __name__ == "__main__":

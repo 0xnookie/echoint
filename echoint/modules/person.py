@@ -879,7 +879,10 @@ class PersonPages(_PersonModule):
         status, page, final = await self.fetch(ctx, url)
         out: list = []
         if not page:
-            if provided:
+            if provided and status in (404, 410):
+                # the page doesn't exist (any more): no evidence of anything, only a note for the analyst
+                self.note(f"{url}: HTTP {status} - page not found, not used as evidence")
+            elif provided:
                 why = f"HTTP {status}" if status else "unreachable"
                 out.append(self.F(Kind.URL, url, {
                     "category": "mention", "confidence": "high", "evidence": "provided by analyst",

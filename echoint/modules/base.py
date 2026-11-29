@@ -30,6 +30,7 @@ class ScanOptions:
     module_timeout: float = 180.0
     scrape_search: bool = False           # allow scraping Bing/DuckDuckGo when no search API key is set
     avatars: bool = True                  # embed profile pictures in reports (person/username/email scans)
+    org_name: str = ""                    # organisation name for employee discovery (domain scans)
     person: PersonHints = field(default_factory=lambda: PersonHints())
     purpose: str = ""                     # documented reason for the investigation (shown in reports)
 

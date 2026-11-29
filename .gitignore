@@ -8,6 +8,12 @@ dist/
 .venv/
 venv/
 
+# console (Next.js) build state; the shipped export lives in echoint/console_dist/
+console/node_modules/
+console/.next/
+console/out/
+console/*.tsbuildinfo
+
 # real configs hold API keys - only the example is tracked
 echoint.toml
 *.local.toml

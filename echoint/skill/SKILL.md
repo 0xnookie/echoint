@@ -1,6 +1,6 @@
 ---
 name: echoint
-description: Run autonomous OSINT digital-footprint investigations with the ECHOINT CLI on a person (full name, optionally with email, company or location), an email address, a username, a domain or an IP. Finds social and professional profiles (LinkedIn, XING, Instagram, Facebook, X, GitHub, and archived MySpace/Google+ pages), employers and roles from team pages, imprints, partner listings and company registers, email addresses, breach and infostealer exposure, and infrastructure. Builds an entity/relationship graph with confidence and evidence. Use when the user asks to trace, investigate, map or audit the digital footprint of someone or something, or asks for OSINT, recon, background or due-diligence research, attack-surface mapping or a self-audit.
+description: Run autonomous OSINT digital-footprint investigations with the ECHOINT CLI on a person (full name, optionally with email, company or location), an email address, a username, a domain or an IP. Finds social and professional profiles (LinkedIn, XING, Instagram, Facebook, X, GitHub, and archived MySpace/Google+ pages), employers and roles from team pages, imprints, partner listings and company registers, email addresses, breach and infostealer exposure (which addresses leaked passwords), an organisation's current and former staff for authorised assessments, and infrastructure. Builds an entity/relationship graph with confidence and evidence. Use when the user asks to trace, investigate, map or audit the digital footprint of someone or something, or asks for OSINT, recon, background or due-diligence research, attack-surface mapping or a self-audit.
 ---
 
 # ECHOINT investigations
@@ -36,8 +36,10 @@ Footprint data about people is personal data. Follow these rules every time.
    - home or street addresses and phone numbers (ECHOINT redacts them from snippets)
    - passwords or credential fragments (report breaches and infostealer hits only as exposure facts)
 
-   **Third parties** such as colleagues, co-founders or other club members are not in scope. Use an
-   organisation's name as a search term, but don't profile or report the other people on a team page.
+   **Third parties** such as colleagues, co-founders or other club members are not in scope of a
+   *person* investigation. Use an organisation's name as a search term, but don't profile or report the
+   other people on a team page. Staff mapping is a separate, organisation-level job (section 5a) that
+   needs its own authorisation.
 
    **Profile pictures** (from accounts and team pages) are embedded in `case.html` to help tell namesakes
    apart. They are personal data:
@@ -171,6 +173,52 @@ historical evidence.
 Stop when no new strong identifiers appear, when you've done about 10 scans, or when you've covered what
 the user asked for. Tell the user what you didn't follow and why.
 
+## 5a. Organisation staff and credential exposure
+
+Use this only for an **authorised assessment of an organisation** (social-engineering or phishing
+simulation, attack-surface review, the user's own company). Ask for the authorisation if it isn't clear,
+record it with `--purpose`, and decline staff mapping for curiosity, competitor poaching or targeting
+individuals.
+
+```bash
+echoint domain acme.com --org "ACME GmbH" --pivot --purpose "<engagement / authorisation>" \
+    -q -o cases/acme/01-domain.json
+```
+
+- **`employees`** (runs on domain scans) builds the staff roster from public sources only:
+  - the organisation's team, about and imprint pages (current staff, roles, portraits); skipped with
+    `--passive`, which still uses the archives
+  - archived versions of those pages in the Wayback Machine: people who were listed and are gone now are
+    **former** staff, with first/last-seen dates
+  - LinkedIn and XING profile *titles* via a search API (`site:linkedin.com/in "ACME"`), never by logging
+    in or scraping LinkedIn; "ex-", "former", "ehemals" mark former staff
+  - public members of the organisation's GitHub org (verified by the org's website field)
+- **`--org`** sets the name used in the LinkedIn/XING dorks. Without it, ECHOINT uses the legal entity
+  named on the website ("ACME GmbH").
+- **Address pattern.** When harvested addresses match staff names (`jane.doe@` ↔ Jane Doe), ECHOINT
+  infers the pattern (`first.last@acme.com`) and shows each person's work address. Addresses built from
+  the pattern are marked **probable**.
+- **`--pivot`** breach-checks the harvested addresses *and* the pattern-built staff addresses. Only
+  addresses that turn up in breach or infostealer data become findings, which also confirms they exist.
+- **Credential relations** in the graph and the console:
+  - `email —password leaked in→ breach` when the breach leaked passwords. The edge says how: plaintext,
+    easy-to-crack hash, strong hash, password hint, or unknown format. It never holds the password.
+  - `email —credentials stolen by→ infostealer` when malware captured that identity's saved logins.
+  - `person —uses email→ email` ties both back to the staff member.
+- With a verified domain on a HIBP key, `hibp-domain` lists every breached address at the domain (and
+  stealer-log hits on a Pro plan). Breaches flagged as spam lists or fabricated don't count as leaked
+  passwords.
+
+Your own WebSearch is still useful: `site:linkedin.com/in "ACME"`, `site:xing.com/profile "ACME"`,
+`"ACME" (Geschäftsführer OR CEO OR CTO OR "Head of")`, conference speaker pages and press releases. Pass
+team or listing URLs you find as `--page` on person scans of individual staff only if the engagement
+covers them.
+
+Report staff as **leads with confidence** (roles and dates can be stale), current vs former separately,
+and credential exposure per person as facts with dates. Never print passwords, hashes or partial
+credentials, and recommend: reset and MFA for exposed accounts, check the infostealer-captured login
+URLs (SSO, VPN, mail), and security-awareness training for staff who appear in many breaches.
+
 ## 6. Final case and report
 
 ```bash
@@ -178,6 +226,9 @@ echoint merge cases/jane-doe/*.json --title "Jane Doe" \
     -o cases/jane-doe/case.html -o cases/jane-doe/case.json -o cases/jane-doe/case.graphml
 echoint show cases/jane-doe/case.json --summary
 ```
+
+To review every case side by side, tell the user about `echoint console --cases cases/`. It opens a local web
+console with a case switcher, and it binds to localhost because cases hold personal data.
 
 Write the answer as follows:
 
@@ -213,6 +264,16 @@ For a **self-audit**, end with concrete hardening steps:
 - **Search scraping** (`--scrape-search`) is unreliable. Prefer API keys, SearXNG or your WebSearch.
 - **Breaches**: the address appeared in breach data. **Infostealer**: a device that used the identifier
   was infected, so treat its saved credentials as compromised.
+- **Password exposure** comes from breach metadata (HIBP data classes, XposedOrNot `password_risk`,
+  LeakCheck field names). "Password leaked" means the service lost it; it doesn't mean the password is
+  still in use, so recommend rotation and MFA rather than claiming an account is open.
+- **Staff status** carries a `status_basis`. "current": on today's team page, a profile title naming the
+  employer, or the GitHub org. "former" needs positive evidence: an ex-/former title, or listed on archived
+  team pages but missing from today's team page (team pages are often incomplete, so say "no longer listed"
+  rather than "left"). Old sightings without that evidence stay "unknown".
+- **Credential edges** are graded: verified breach or malware log = high, unverified breach = medium,
+  LeakCheck's address-level "a password leaked somewhere" = low. Sensitive breaches (adult sites and the
+  like) appear as "Sensitive breach (withheld)"; never try to find out which service it was.
 - **Shodan CVEs** come from version banners and are unverified. Organisations from GitHub, ORCID or
   OpenAlex are self-reported or bibliographic and may be out of date.
 
@@ -223,6 +284,7 @@ echoint person NAME [--email E]... [--username U]... [--profile URL]... [--page 
                [--domain D] [--location L] [--check-usernames] [--purpose P] [-q] [--json] [-o FILE]...
 echoint investigate SEED [person hints] [--depth N] [--max-scans N] [-o FILE]...
 echoint email|username|domain|ip TARGET [-s mod,mod] [-x mod] [--passive] [--pivot] [-o FILE]...
+echoint domain DOMAIN [--org NAME] [--pivot]          # + staff roster, address pattern, leaked credentials
 echoint show REPORT.json [--summary] [--kind K,K] [--min-confidence C] [--min-severity S]
                          [--grep T] [--target V] [--relations [--explicit]] [--format text|tsv|json]
 echoint merge A.json B.json ... -o case.html -o case.json -o case.graphml [--title T]

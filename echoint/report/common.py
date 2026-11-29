@@ -167,6 +167,7 @@ REL_LABELS = {
     "announced_by": "announced by", "hosted_by": "hosted by", "associated_with": "associated with",
     "links_to": "links to", "has_key": "has key", "registered_as": "registered as", "pivot": "pivoted to",
     "mentioned_on": "mentioned on", "has_domain": "has domain", "officer_of": "officer of",
+    "password_leaked_in": "password leaked in", "credentials_stolen_by": "credentials stolen by",
 }
 
 
@@ -185,7 +186,7 @@ def key_relations(graph: dict, limit: int = 60) -> list[dict]:
     order = {"confirmed": 0, "high": 1, "medium": 2, "low": 3}
     pri = {"works_at": 0, "worked_at": 0, "officer_of": 0, "educated_at": 1, "has_email": 1, "has_username": 1,
            "same_as": 1, "has_account": 2, "affiliated_with": 2, "mentioned_on": 2, "located_in": 3,
-           "infected_by": 0, "exposed_in": 4}
+           "infected_by": 0, "credentials_stolen_by": 0, "password_leaked_in": 1, "exposed_in": 4}
     edges = [e for e in graph["edges"] if e["rel"] not in ("resolves_to", "announced_by", "has_subdomain")]
     edges.sort(key=lambda e: (e["sources"] == ["derived"], pri.get(e["rel"], 5), order.get(e["confidence"], 9)))
     return edges[:limit]
@@ -211,6 +212,14 @@ def highlights(report: ScanReport, limit: int = 12) -> list[Finding]:
 def exposure_score(report: ScanReport) -> int:
     """Rough 0-100 footprint/exposure score (higher = more exposed)."""
     weights = {"critical": 25, "high": 8, "medium": 3, "low": 1, "info": 0}
-    raw = sum(weights[f.severity] for f in report.results)
-    raw += min(20, len(report.results.of_kind("account", "profile")))  # visibility
+    # in a person/email/username case, merged domain or IP scans are employer context, not the person's exposure
+    context: set[str] = set()
+    if report.target_type.value in ("person", "email", "username"):
+        for scan in report.options.get("merged_from") or []:
+            kind, _, value = str(scan).partition(":")
+            if kind in ("domain", "ip"):
+                context.add(value)
+    own = [f for f in report.results if f.target not in context]
+    raw = sum(weights[f.severity] for f in own)
+    raw += min(20, sum(1 for f in own if f.kind in ("account", "profile")))  # visibility
     return min(100, raw)
