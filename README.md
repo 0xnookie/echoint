@@ -1,0 +1,285 @@
+<p align="center">
+  <img src="assets/banner.png" alt="echoint: digital footprint OSINT for people, domains, emails, usernames and IPs" width="100%">
+</p>
+
+<p align="center">
+  <b>Map every echo a person, company or handle leaves online into one evidence graph.</b><br>
+  <sub>45+ public sources · person, domain, email, username and IP targets · offline HTML case console · AI agent skill</sub>
+</p>
+
+<p align="center">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white">
+  <img alt="License AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-77%20passing-22c55e?style=flat-square">
+  <img alt="Sources" src="https://img.shields.io/badge/sources-45%2B-8f86ff?style=flat-square">
+  <img alt="Passive by default" src="https://img.shields.io/badge/collection-passive-0ea5e9?style=flat-square">
+  <img alt="Agent skill" src="https://img.shields.io/badge/agent-skill-d97757?style=flat-square">
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#the-case-console">Case console</a> ·
+  <a href="#what-it-finds">What it finds</a> ·
+  <a href="#person-investigations">Person investigations</a> ·
+  <a href="#ai-agent-skill">Agent skill</a> ·
+  <a href="#modules">Modules</a> ·
+  <a href="#responsible-use">Responsible use</a> ·
+  <a href="#license">License</a>
+</p>
+
+---
+
+**ECHOINT** traces digital footprints, in the spirit of [theHarvester](https://github.com/laramies/theHarvester)
+but across the whole picture. It covers people and their employers, accounts and archived profiles, breaches
+and infostealer exposure, infrastructure and web history. Every source is merged, deduplicated and scored by
+severity and confidence, then linked into an **entity/relationship graph** with evidence on every edge.
+
+```bash
+echoint person "Jane Doe" --company ACME --domain acme.example -o case.html
+```
+
+- **Built for accuracy:** it flags namesakes, impersonators and look-alike handles instead of reporting them
+  as hits, and never takes an employer from a weak match.
+- **Built for privacy:** collection is passive, addresses and phone numbers are redacted from snippets, and
+  profile pictures are embedded so that opening a report contacts no one.
+- **Built for agents:** `--json`, `echoint show` and `echoint merge`, plus an AI agent skill that runs
+  investigations end to end.
+
+## Quick start
+
+```bash
+git clone https://github.com/0xnookie/echoint.git && cd echoint
+pip install .                 # Python 3.11+  (or: pipx install .)
+
+echoint person "Jane Doe" --company ACME --domain acme.example -o case.html
+echoint domain example.com --passive -o example.html
+echoint email someone@example.com
+echoint username janedoe
+echoint ip 203.0.113.7
+```
+
+No API keys are needed to start. If `echoint` isn't on your PATH, `python -m echoint …` works the same way.
+
+## The case console
+
+Every `-o case.html` is a self-contained, offline **case console**: one file with no external requests,
+working in dark and light themes (`?theme=light`).
+
+<p align="center"><img src="assets/screenshots/console-overview.png" alt="ECHOINT case console: overview" width="100%"></p>
+
+| View | What's in it |
+|---|---|
+| **Overview** | Stat tiles, an identity card with the best profile picture and roles, a severity donut, top issues, key relationships, entities by kind, source health, and a Wayback timeline |
+| **Identity** | Organisations and roles with confidence, emails and locations, account cards with avatars, and web mentions |
+| **Graph** | Interactive force graph: avatar nodes, kind filters, hover details, drag and zoom, auto-fit; dashed edges are low confidence |
+| **Findings / Exposure / Infrastructure / Web** | Filterable tables with severity chips, kind and confidence filters, global search (`Ctrl K`) and evidence links |
+| **Relationships / Modules** | Every edge with confidence and evidence, and every module with status, timing and errors |
+
+<p align="center">
+  <img src="assets/screenshots/console-identity.png" alt="Identity view" width="49%">
+  <img src="assets/screenshots/console-graph.png" alt="Entity graph" width="49%">
+</p>
+<p align="center"><img src="assets/screenshots/console-findings.png" alt="Findings view" width="100%"></p>
+
+<sub>The screenshots show a fictional demo case ([docs/demo/case.html](docs/demo/case.html)). Regenerate them with
+`python scripts/render_assets.py`.</sub>
+
+## What it finds
+
+| Target | What you get |
+|---|---|
+| **Person** (name, plus optional email, username, company, domain, location, profile and page URLs) | Profiles from search dorks (with a search key) or from URLs you or your agent supply · **Wayback hunt** for vanity profile URLs on LinkedIn, Facebook, **MySpace**, XING, Google+, X, Instagram and about.me, reading archived headlines · **employer and role from team, about and imprint pages** · partner listings and register entries · GitHub, ORCID, OpenAlex and Wikidata records · OpenCorporates officer roles (key) · **verified email discovery** at the employer's domain · **profile pictures** · pivots into breaches, infostealers and accounts |
+| **Domain** | Subdomains from 10+ passive sources · DNS, SPF/DMARC/DKIM posture · SaaS and email providers · RDAP/WHOIS · Wayback and Common Crawl history (`.env`, backups, admin panels, secrets in URLs) · emails and names · breaches of the site · infostealer-infected staff and users · website crawl (tech, trackers, socials, security headers) · subdomain takeover · ASN, ports and CVEs |
+| **Email** | Breaches and pastes (HIBP, XposedOrNot, LeakCheck) · infostealer infections · Gravatar profile and linked accounts · PGP keys · GitHub accounts from commits · provider, disposable and role-address checks |
+| **Username** | Live checks on 44 sites (self-testing detectors) · archived profiles on platforms that block live checks · GitHub profile, organisations, keys and **emails leaked in commits** · Keybase proofs · leaks and infostealer hits |
+| **IP** | Ports, CVEs, CPEs (Shodan InternetDB) · geolocation and ASN · RIR owner and abuse contact · PTR · co-hosted domains |
+| **Password** | `echoint password` checks Pwned Passwords using k-anonymity. Only 5 hash characters leave your machine. |
+
+Every source is optional and isolated. If one is down, rate-limited or missing its key, the scan carries on
+and the report says why that source failed.
+
+## Person investigations
+
+```bash
+echoint person "Jane Doe" --company "ACME" --domain acme.example --location Berlin \
+    --email jane@acme.example --username janedoe \
+    --profile https://www.linkedin.com/in/janedoe \
+    --page https://partners.example/acme --purpose "authorised assessment, ticket SEC-42" -o case.html
+```
+
+- **Hints** (`--company`, `--domain`, `--location`, `--email`, `--username`) seed the lookups and raise match
+  confidence.
+- **`--profile URL`** links known profiles, pulls their archived headlines and pivots on their handles,
+  including LinkedIn vanity names.
+- **`--page URL`** reads any public page naming the person: team pages, imprints, partner listings, speaker
+  bios. ECHOINT extracts the **role**, the organisation, the company domains listed next to the name and a
+  portrait. Pages behind bot walls are still linked as evidence.
+- **The employer's own website** is read even without a search engine: `--domain`, a work email or a company
+  given as a domain makes ECHOINT check its team, about and imprint pages. Domains found next to the name are
+  followed as well.
+- **`echoint investigate SEED`** scans the seed and then follows strong emails and handles automatically,
+  limited by `--depth` and `--max-scans`.
+
+### Confidence, not guesses
+
+| Rule | Effect |
+|---|---|
+| Name match alone | at most **medium**; one independent hint (company, domain, location, known handle or email) makes it **high** |
+| Several equally good matches | all downgraded as ambiguous, unless one is clearly dominant (e.g. the official account of a public figure) |
+| A stronger match exists | name-only candidates become *likely namesakes* (low) |
+| Parody markers, look-alike handles (`janedoeIl`, `jane-d0e`) | **low**, flagged as possible impersonation |
+| Facts *from* a weak or ambiguous profile | never attributed: no employer, location or email |
+| Organisation contact inboxes (`info@`, `hallo@`) | kept as organisation contacts, never attributed to the person |
+| Automatic pivots | only from **high**-confidence identifiers |
+
+## Working with cases (humans and AI agents)
+
+```bash
+echoint show case.json --summary                                   # counts, highlights, key relations
+echoint show case.json --kind account,organization,email --min-confidence high
+echoint show case.json --relations --explicit
+echoint merge cases/jane/*.json --title "Jane Doe" -o case.html -o case.json -o case.graphml
+echoint person "Jane Doe" --json | jq '.summary'                   # JSON on stdout
+```
+
+Output formats are chosen by file extension:
+- `.html`: the case console
+- `.json`: everything, including the graph
+- `.md`: tickets and wikis
+- `.csv`: a flat table
+- `.graphml`: Gephi, yEd, Cytoscape or a Maltego import
+
+Paths support `{target}` and `{date}`.
+
+## AI agent skill
+
+ECHOINT ships an agent skill (`SKILL.md`) that lets an AI coding agent run investigations autonomously:
+- **Scoping:** it records the purpose and asks one question first when the target is a private person.
+- **Searching:** it works through a search ladder (handle forms, organisations, platforms, registers) with
+  its own web search, and feeds profiles and pages back with `--profile` and `--page`.
+- **Pivoting and reporting:** it pivots on strong identifiers, checks matches against each other, and writes
+  up the case with confidence and evidence.
+
+```bash
+echoint install-skill                                       # all projects: your user skills folder
+echoint install-skill --dir path/to/project/skills-folder  # one project only
+```
+
+The skill's source is [`echoint/skill/SKILL.md`](echoint/skill/SKILL.md). Ask your agent, for example: *"Audit my own
+digital footprint: Jane Doe, jane@acme.example, Berlin"*, or run `/echoint Jane Doe, ACME`. To skip
+permission prompts for scans, allow the `echoint` (or `python -m echoint`) command in your agent's
+permission settings.
+
+## API keys and settings
+
+Most of ECHOINT works with no keys. Run `echoint config --init` to write a template, and `echoint config`
+to check what's set. Environment variables (`ECHOINT_<NAME>_KEY`, `HIBP_API_KEY`, `GITHUB_TOKEN`, …)
+override the file.
+
+| Key / setting | Unlocks |
+|---|---|
+| `hibp` | HIBP breached-account, paste and stealer-log search (domain lookups and Pwned Passwords are free) |
+| `brave`, `serpapi`, `google_cse` + `google_cse_cx`, or `settings.searxng_url` | Web search for `person-web` and `web-search` dorks. SearXNG is free if you self-host it |
+| `opencorporates` | Company officer roles with dates (`person-officers`) |
+| `hunter` | Emails, names and roles for a domain; email finder for people |
+| `github` | Code search, plus higher rate limits for the user and email modules |
+| `virustotal`, `securitytrails`, `shodan`, `otx`, `urlscan`, `certspotter`, `ipinfo`, `emailrep` | Extra or better subdomain, IP and reputation data |
+| `settings.contact` | A URL or email for the User-Agent. Wikimedia requires it before `person-wikidata` will work |
+
+ECHOINT reads your HIBP plan's rate limit and paces its requests to match, and every source has
+conservative per-host pacing. `--proxy` (HTTP or SOCKS via `pip install ".[socks]"`), `--nameserver` and
+`--no-avatars` are available on every scan.
+
+## How a scan works
+
+```
+stage 1  collectors     every applicable module, concurrently, each with its own timeout
+stage 2  resolution     hosts -> A/AAAA/CNAME, wildcard and takeover checks | person pivots (emails, handles)
+stage 3  enrichment     IPs -> ASN + ports/CVEs | --pivot breach checks | profile pictures embedded
+```
+
+Findings are merged by `(kind, value)`, and breach names are normalised across providers (`Adobe` equals
+`Adobe.com`). Relationships carry confidence and evidence, and two independent sources raise an edge one
+level. The *exposure score* (0–100) is a rough measure of how much a target exposes, not a formal risk
+rating.
+
+## Modules
+
+`echoint sources` lists them live, with their API-key status.
+
+- **Person:** `person-web`†, `person-pages`, `person-wayback`, `person-profiles`, `person-github`,
+  `person-academic`, `person-wikidata`, `person-emails`, `person-officers`*, `person-pivot`, `avatars`
+- **Subdomains:** `crtsh`, `certspotter`, `hackertarget`, `urlscan`, `rapiddns`, `otx`, `virustotal`*,
+  `securitytrails`*, `shodan-dns`*
+- **Archives:** `wayback`, `commoncrawl`, `wayback-profiles`
+- **DNS / infrastructure:** `dns`, `rdap`, `axfr` (active), `resolve`, `ip-enrich`, `internetdb`, `ipinfo`,
+  `rdap-ip`, `ptr`, `reverse-ip`, `shodan`*
+- **People & email:** `pgp`, `web-search`†, `hunter`*, `github-code`*, `crawler` (active), `bing`/`duckduckgo`
+  (opt-in scrapers), `email-intel`, `gravatar`, `pgp-email`, `github-email`, `emailrep`*
+- **Breaches & leaks:** `hibp`*, `hibp-domain`, `xposedornot`, `xposedornot-domain`, `leakcheck`,
+  `hudsonrock`, `email-pivot` (`--pivot`)
+- **Accounts:** `accounts` (44 sites), `github-user`, `keybase`, `wayback-profiles`
+
+\* needs an API key. † needs a search provider. *Active* modules contact the target's own servers, and
+`--passive` skips them.
+
+### Writing a module
+
+```python
+from echoint.core.models import Kind, TargetType
+from echoint.modules.base import Module, register
+
+@register
+class MySource(Module):
+    name = "mysource"
+    description = "What it finds"
+    targets = (TargetType.DOMAIN,)
+    optional_key = "mysource"
+    rate_limits = {"api.mysource.example": 1.0}
+
+    async def run(self, domain, ctx):
+        data = await ctx.http.get_json("https://api.mysource.example/v1/hosts", params={"d": domain})
+        for host in data or []:
+            yield self.F(Kind.SUBDOMAIN, host)
+            yield self.R(("domain", domain), "has_subdomain", ("subdomain", host), "high", "mysource")
+```
+
+`ctx.http` gives you retries, `Retry-After` handling, per-host pacing and friendly errors. `ctx.dns` is an
+async resolver, and `ctx.results` holds everything found so far. To add a username site, add one `Site(...)`
+line to `echoint/modules/sites.py` with a `known` username, then run `echoint sites --verify`.
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+pytest                              # offline: httpx.MockTransport and a fake resolver
+python scripts/make_demo.py         # fictional demo case -> docs/demo/case.html
+python scripts/render_assets.py     # banner and screenshots (needs Edge/Chrome and Pillow)
+```
+
+## Responsible use
+
+Use ECHOINT only on yourself, on targets you are authorised to assess, or for another legitimate purpose
+such as due diligence, journalism or fraud investigation, and handle the results under GDPR or whatever
+law applies.
+- It collects only what is publicly reachable. It never logs in, never gets past login walls, CAPTCHAs or
+  paywalls, and never contacts the person.
+- It doesn't use people-search data brokers and doesn't look for home addresses or relatives.
+- Record why you're investigating with `--purpose`; it appears in every report. Keep case folders private
+  (`cases/` is git-ignored).
+- Treat person results as leads rather than proof, and check the evidence column. Respect each source's
+  terms of service.
+
+**Known limits:**
+- Free services are sometimes down: crt.sh often returns 502, Common Crawl is overloaded, and Hudson Rock
+  can time out. The Modules view shows what failed.
+- Search engines poison or CAPTCHA scripted clients, which is why scraping is opt-in.
+- Regional pages about rare names can be missing from some search indexes entirely. Use `--domain` and
+  `--page`, or a search key.
+- Shodan CVEs are inferred from banners and need manual checking.
+
+## License
+
+ECHOINT is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE). You may use,
+study, modify and share it. If you run a modified version as a network service, you must also offer its
+source code to that service's users.

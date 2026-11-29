@@ -1,0 +1,60 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>ECHOINT banner</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:2560px;height:840px;overflow:hidden;background:#070707}
+body{font-family:"Inter","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;color:#ededed;position:relative;
+ background:radial-gradient(1400px 700px at 18% 30%,#161616 0%,#070707 62%),#070707}
+body::before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,rgba(255,255,255,.075) 1.6px,transparent 2px);background-size:34px 34px;
+ -webkit-mask-image:radial-gradient(1500px 800px at 40% 50%,#000 30%,transparent 85%)}
+.mono{font-family:"Cascadia Mono","JetBrains Mono",Consolas,ui-monospace,monospace}
+.left{position:absolute;left:160px;top:148px;width:1120px}
+.mark{display:flex;align-items:center;gap:44px}
+.icon{width:168px;height:168px;border-radius:40px;display:grid;place-items:center;background:linear-gradient(155deg,#2c2c31 0%,#0b0b0c 70%);
+ border:2px solid rgba(255,255,255,.1);box-shadow:inset 0 2px 0 rgba(255,255,255,.12),0 30px 60px -20px rgba(0,0,0,.8)}
+.word{font-size:178px;font-weight:800;letter-spacing:-.045em;line-height:1;color:#ededed;margin-top:-14px}
+.tag{margin-top:56px;font-size:45px;line-height:1.42;color:#8f8f8f;font-weight:400;letter-spacing:-.005em}
+.tag b{color:#f4f4f4;font-weight:700}
+.chips{display:flex;gap:18px;margin-top:62px}
+.chip{height:66px;padding:0 26px;border-radius:999px;border:2px solid #2e2e30;display:flex;align-items:center;font-size:27px;color:#d6d6d6;background:rgba(255,255,255,.015)}
+.win{position:absolute;right:130px;top:88px;width:1040px;height:694px;border-radius:30px;border:2px solid #262628;background:linear-gradient(180deg,#0f0f10,#0a0a0b);
+ box-shadow:0 40px 90px -30px rgba(0,0,0,.9)}
+.bar{display:flex;align-items:center;gap:14px;height:94px;padding:0 34px;border-bottom:2px solid #1d1d1f;font-size:27px;color:#8c8c8c}
+.bar i{width:20px;height:20px;border-radius:50%;background:#2a2a2c;display:inline-block}
+.bar span{margin-left:24px}
+.rows{padding:22px 26px 0}
+.row{display:flex;align-items:center;gap:22px;height:86px;padding:0 22px;margin-bottom:14px;border-radius:16px;border:2px solid #1c1c1e;background:#0d0d0e}
+.badge{width:150px;height:50px;border-radius:10px;display:grid;place-items:center;font-size:21px;font-weight:800;letter-spacing:.06em;flex:none}
+.txt{flex:1;font-size:27px;color:#dcdcdc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txt em{font-style:normal;color:#8a8a8a}
+.pill{height:50px;padding:0 20px;border-radius:999px;display:grid;place-items:center;font-size:25px;border:2px solid;flex:none}
+.c-red{background:#f05252;color:#fff}.o-red{color:#ff6b6b;border-color:#7a2b2b;background:rgba(239,68,68,.08)}
+.c-org{color:#ffa45c;border:2px solid #7a4a1f;background:rgba(249,115,22,.1)}.o-org{color:#ffa45c;border-color:#6e4520;background:rgba(249,115,22,.07)}
+.c-blu{color:#6cb6ff;border:2px solid #24476e;background:rgba(56,139,253,.1)}.o-blu{color:#6cb6ff;border-color:#24476e;background:rgba(56,139,253,.07)}
+.c-pur{color:#b4a6ff;border:2px solid #45397a;background:rgba(139,92,246,.12)}.o-pur{color:#b4a6ff;border-color:#45397a;background:rgba(139,92,246,.08)}
+.c-grn{color:#4ade80;border:2px solid #1f5e3a;background:rgba(34,197,94,.1)}.o-grn{color:#4ade80;border-color:#1f5e3a;background:rgba(34,197,94,.07)}
+.foot{display:flex;align-items:center;gap:16px;padding:12px 34px 0;font-size:26px;color:#8a8a8a}
+.foot .pill{height:46px}
+.arrow{color:#6a6a6a}
+</style></head>
+<body>
+<div class="left">
+  <div class="mark">
+    <div class="icon"><svg width="104" height="104" viewBox="0 0 24 24" fill="none" stroke="#f2f2f2" stroke-width="1.7" stroke-linecap="round"><circle cx="6.6" cy="12" r="2.3" fill="#f2f2f2" stroke="none"/><path d="M11.2 7.4a6.6 6.6 0 0 1 0 9.2"/><path d="M14.9 4.3a10.9 10.9 0 0 1 0 15.4" opacity=".72"/><path d="M18.6 1.6a14.8 14.8 0 0 1 0 20.8" opacity=".42"/></svg></div>
+    <div class="word">echoint</div>
+  </div>
+  <p class="tag"><b>Digital footprint OSINT</b> for people, domains, emails, usernames and IPs — every echo they leave, mapped into one evidence graph.</p>
+  <div class="chips mono"><span class="chip">45+ sources</span><span class="chip">entity graph</span><span class="chip">wayback hunt</span><span class="chip">agent skill</span></div>
+</div>
+<div class="win">
+  <div class="bar mono"><i></i><i></i><i></i><span>case.html · 23 entities · 4 exposures</span></div>
+  <div class="rows">
+    <div class="row"><span class="badge c-red">CRITICAL</span><span class="txt mono">jane.doe <em>→</em> infostealer <em>· 2026-08</em></span><span class="pill o-red">hudson rock</span></div>
+    <div class="row"><span class="badge c-org">HIGH</span><span class="txt mono">Adobe breach <em>· passwords, hints</em></span><span class="pill o-org">xposedornot</span></div>
+    <div class="row"><span class="badge c-blu">ROLE</span><span class="txt mono">Jane Doe <em>·</em> Head of Platform <em>@</em> ACME</span><span class="pill o-blu">team page</span></div>
+    <div class="row"><span class="badge c-pur">ARCHIVE</span><span class="txt mono">myspace.com/janedoe <em>· 2006 → 2009</em></span><span class="pill o-pur">wayback</span></div>
+    <div class="row"><span class="badge c-grn">SAME AS</span><span class="txt mono">github/janedoe <em>≡</em> x/janedoe_dev</span><span class="pill o-grn">confirmed</span></div>
+  </div>
+  <div class="foot">pivot <span class="pill o-grn mono">name</span><span class="arrow">→</span><span class="pill o-grn mono">email</span><span class="arrow">→</span><span class="pill o-grn mono">username</span><span class="arrow">→</span><span class="pill o-grn mono">graph</span></div>
+</div>
+</body></html>

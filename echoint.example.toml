@@ -1,0 +1,31 @@
+# ECHOINT configuration
+# Leave a key empty to disable modules that require it. Environment variables
+# (e.g. ECHOINT_HIBP_KEY or HIBP_API_KEY) override values in this file.
+
+[keys]
+hibp = ""            # Have I Been Pwned - https://haveibeenpwned.com/API/Key
+hunter = ""          # Hunter.io - https://hunter.io/api-keys
+github = ""          # GitHub personal access token (no scopes needed)
+virustotal = ""      # VirusTotal - https://www.virustotal.com/gui/my-apikey
+securitytrails = ""  # SecurityTrails - https://securitytrails.com/app/account/credentials
+shodan = ""          # Shodan - https://account.shodan.io
+otx = ""             # AlienVault OTX - https://otx.alienvault.com/api
+urlscan = ""         # urlscan.io - https://urlscan.io/user/profile/
+certspotter = ""     # SSLMate Cert Spotter - https://sslmate.com/account/api_credentials
+ipinfo = ""          # ipinfo.io token - https://ipinfo.io/account/token
+emailrep = ""        # EmailRep.io - https://emailrep.io/key
+brave = ""           # Brave Search API (web search for person/domain dorks) - https://brave.com/search/api/
+serpapi = ""         # SerpAPI Google results - https://serpapi.com/manage-api-key
+google_cse = ""      # Google Programmable Search API key - https://developers.google.com/custom-search/v1/overview
+google_cse_cx = ""   # Google Programmable Search engine ID (cx) for the key above
+opencorporates = ""  # OpenCorporates API token (company officer roles) - https://opencorporates.com/api_accounts/new
+
+[settings]
+timeout = 20          # per-request timeout in seconds
+proxy = ""            # e.g. "http://127.0.0.1:8080" or "socks5://127.0.0.1:9050"
+nameservers = []      # e.g. ["1.1.1.1", "9.9.9.9"]; empty = system resolver
+verify_tls = true
+concurrency = 25
+user_agent = ""       # empty = default ECHOINT user agent
+contact = ""          # URL or email for the User-Agent; required by Wikimedia (Wikidata person lookups)
+searxng_url = ""      # your SearXNG instance with JSON output enabled, e.g. "http://127.0.0.1:8888" (free web search)

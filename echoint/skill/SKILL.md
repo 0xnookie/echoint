@@ -1,0 +1,233 @@
+---
+name: echoint
+description: Run autonomous OSINT digital-footprint investigations with the ECHOINT CLI on a person (full name, optionally with email, company or location), an email address, a username, a domain or an IP. Finds social and professional profiles (LinkedIn, XING, Instagram, Facebook, X, GitHub, and archived MySpace/Google+ pages), employers and roles from team pages, imprints, partner listings and company registers, email addresses, breach and infostealer exposure, and infrastructure. Builds an entity/relationship graph with confidence and evidence. Use when the user asks to trace, investigate, map or audit the digital footprint of someone or something, or asks for OSINT, recon, background or due-diligence research, attack-surface mapping or a self-audit.
+---
+
+# ECHOINT investigations
+
+ECHOINT is a CLI that queries 40+ public sources. You drive it: plan the investigation, search the web
+yourself, feed what you find back into ECHOINT, pivot on strong identifiers, check matches against each
+other, and write up the findings with confidence levels and evidence. Run it as `echoint …`, or
+`python -m echoint …` if it isn't on PATH.
+
+## 0. Ground rules (apply before the first scan)
+
+Footprint data about people is personal data. Follow these rules every time.
+
+1. **Purpose and authorisation.** Know why the target is being researched. Legitimate purposes include:
+   - a self-audit
+   - an authorised security assessment or social-engineering engagement against an organisation and its staff
+   - fraud, threat or brand-abuse investigations
+   - due diligence on business contacts or public figures
+   - journalism
+   - verifying a professional identity
+
+   If the target looks like a **private individual** and the purpose is not clear, ask the user one short
+   question about the purpose and their relationship to the person before scanning. Record the purpose
+   with `--purpose "..."`.
+2. **Decline** if the goal is stalking, harassment, intimidation, doxxing, or locating someone who doesn't
+   want to be found (for example an ex-partner). Also decline if the target is a minor, or the user
+   wants home addresses or family details of a private person. Say briefly why and offer what you can
+   do instead.
+3. **Passive only.** Never contact the person, create accounts, log in, get past login walls, bot checks
+   or paywalls, or pose as anyone. For domains the user doesn't own, add `--passive`.
+4. **Minimise.** Report the professional and public footprint. Leave out:
+   - sensitive categories: health, sexuality, religion, politics, children, relatives
+   - home or street addresses and phone numbers (ECHOINT redacts them from snippets)
+   - passwords or credential fragments (report breaches and infostealer hits only as exposure facts)
+
+   **Third parties** such as colleagues, co-founders or other club members are not in scope. Use an
+   organisation's name as a search term, but don't profile or report the other people on a team page.
+
+   **Profile pictures** (from accounts and team pages) are embedded in `case.html` to help tell namesakes
+   apart. They are personal data:
+   - Show them only to identify the person.
+   - Never use them for face matching across the web.
+   - Use `--no-avatars` when the purpose doesn't need them.
+5. **Accuracy over volume.** Namesakes are everywhere. Never present an account or employer as the
+   person's without evidence. Use the confidence rubric in section 4.
+
+## 1. Scope and setup
+
+- **Self-audit:** in a single question, ask the user for the identifiers they're comfortable sharing:
+  - email addresses (current and old)
+  - usernames or handles
+  - employers or organisations, including websites
+  - cities
+  - other spellings or nicknames
+  - profile URLs they already know
+
+  These identifiers are what most of the footprint hangs off, and breach exposure can only be checked
+  through emails and usernames.
+- **Other purposes:** use what the user provides, and don't fill gaps by guessing.
+- `echoint sources -t person` shows which modules run. Without a search key (`brave`, `serpapi`,
+  `google_cse` + `google_cse_cx`, or `settings.searxng_url`), `person-web` is skipped. **Your own
+  WebSearch tool is then the search engine** (section 3), and you pass its findings back with `--profile`
+  and `--page`.
+- Keep one folder per case, e.g. `cases/<slug>/`. It holds personal data, so make sure it's git-ignored.
+
+## 2. First ECHOINT pass
+
+```bash
+echoint person "Jane Doe" --company "ACME" --domain acme.com --location Berlin \
+    --email jane.doe@acme.com --username janedoe --purpose "<purpose>" -q -o cases/jane-doe/01-person.json
+echoint show cases/jane-doe/01-person.json --summary
+```
+
+- **`--domain`** (the employer's email or website domain):
+  - verified address-pattern discovery
+  - `person-pages` reads the employer's team, about, imprint and contact pages and extracts the person's
+    **role**
+  - a work email or a company given as a domain does the same
+- **`--profile URL`**: known social or professional profiles. The handles get pivoted, and LinkedIn vanity
+  names (`/in/janedoe`) become username pivots.
+- **`--page URL`**: any public page naming the person (team page, partner or agency listing, register
+  entry, conference speaker page). ECHOINT extracts the role, the organisation and the company domains
+  listed next to the name. Pages it can't fetch (bot protection) are still linked as evidence.
+- **Read results with `echoint show`**, not the raw JSON:
+  - `--summary`
+  - `--kind account,profile,organization,email,url --min-confidence medium`
+  - `--relations --explicit`
+  - `--kind breach,stealer --format tsv`
+
+## 3. Web search ladder (your WebSearch tool)
+
+**An empty result for the exact name means "not indexed that way", not "no footprint".** Rare names in
+particular are often found only through handle forms or combined with an organisation. Work down the
+ladder, and stop going deeper once results become plentiful and relevant:
+
+1. **Exact name:** `"Jane Doe"`. Also try lowercase, without quotes, and in `mode: "extended"` if
+   standard comes back empty.
+2. **Handle forms** (often the key for rare names): `"janedoe"`, `"jane.doe"`, `"jane_doe"`, `"jdoe"`,
+   then any known usernames.
+3. **Name plus each known hint**, one query per hint: `"Jane Doe" ACME`, `"Jane Doe" acme.com`,
+   `"Jane Doe" Berlin`, `"Jane Doe" "<colleague or co-founder name>"` (as a search term only).
+4. **Platforms:** `site:linkedin.com/in`, `site:xing.com/profile`, `site:instagram.com`,
+   `site:facebook.com`, `site:github.com`, `site:x.com`, `site:myspace.com`, `site:tiktok.com`, each with
+   the name **and** with the handle forms (e.g. `site:instagram.com "jane.doe"`).
+5. **Professional context:**
+   - the role in both languages: `"Jane Doe" (CEO OR Geschäftsführer OR Gründer OR Inhaber OR founder OR team)`
+   - partner, agency and vendor directories, e.g. `"Jane Doe" site:shopware.com/de/partner` or other
+     ecosystems the employer belongs to
+   - conference and speaker pages, podcasts, press releases
+6. **Registers and directories** (DE/EU examples): `site:northdata.de`, `site:companyhouse.de`,
+   `site:opencorporates.com`, Handelsregister/Unternehmensregister mentions, and association (e.V.)
+   listings.
+   - These sites block automated clients, so search for them and pass the URLs with `--page`.
+   - Treat association listings with care: report them as "listed as member/officer of X". Never as a
+     location to pin someone down.
+7. **New terms from results:** company names, legal entity names ("ACME Holding GmbH"), sister companies
+   and domains found next to the name are fed back into steps 3–6.
+
+Keep a result only if the **name and at least one independent hint** (or the handle) appear in it.
+
+**Index coverage gaps.** The WebSearch index can miss regional (e.g. German) pages about rare names
+*entirely*. In one case, a person's LinkedIn, Instagram, employer team page, partner listing and register
+entries were all public, yet none surfaced for any query form. If steps 1–5 return nothing relevant:
+- **Don't conclude "no footprint".**
+- **Self-audit:** ask the user for organisations, websites and URLs they know.
+- **Search-independent paths:** pass the employer's domain (`--domain`, or the company website as
+  `--company`). `person-pages` reads its team, about and imprint pages directly, and follows company
+  domains it finds next to the name.
+- **Better coverage:** recommend a Brave, SerpAPI or Google key, or a SearXNG instance
+  (`settings.searxng_url`), for Google- or Bing-grade results.
+
+**Read pages with your web-fetch tool** only when they're public: team pages, imprints, partner listings,
+speaker bios. Some sites (companyhouse, LinkedIn, Instagram) serve bot walls; don't try to get past them.
+The URL from search is enough evidence to pass with `--page`.
+
+Then feed everything back in **one** run:
+
+```bash
+echoint person "Jane Doe" --company ACME --domain acme.com \
+    --profile https://www.linkedin.com/in/janedoe --profile https://www.instagram.com/jane.doe/ \
+    --page https://www.acme.com/team --page https://partner-directory.example/acme \
+    --purpose "<purpose>" -q -o cases/jane-doe/02-enriched.json
+```
+
+## 4. Confidence rubric
+
+| Level | Meaning |
+|---|---|
+| **confirmed** | Two or more *independent* sources tie the identifier to the person, e.g. the employer's own team page lists the role **and** a LinkedIn headline or partner listing names the same employer |
+| **high** | Name plus one independent hint (company, domain, location, known email or handle), the organisation's own website, or something the user supplied |
+| **medium** | Name match only, or the identifier exists but isn't yet tied to the person |
+| **low** | Guess (name-derived username, unverified email pattern) or a weak signal |
+
+ECHOINT's confidences are a starting point, so upgrade or downgrade them based on what you check. A
+handle found on 30 sites does **not** mean 30 accounts of one person: only accounts linked from a
+confirmed profile, or matching name and hints, count. Accounts that exist only as archives (Wayback) are
+historical evidence.
+
+## 5. Pivot loop
+
+| Found | Next step |
+|---|---|
+| Work or verified email | `echoint email <addr> -q -o .../NN-email.json` (breaches, infostealers, Gravatar, GitHub, PGP) |
+| Handle from a high-confidence profile, or a LinkedIn vanity name | `echoint username <handle> -q -o .../NN-user.json` (44 sites, archived profiles, GitHub, Keybase) |
+| Employer or affiliated company domain | `echoint domain <domain> --passive -s dns,rdap,hibp-domain,hudsonrock,wayback -q -o ...` (organisation context only) |
+| New organisation name | back to search ladder steps 3–6 |
+
+Stop when no new strong identifiers appear, when you've done about 10 scans, or when you've covered what
+the user asked for. Tell the user what you didn't follow and why.
+
+## 6. Final case and report
+
+```bash
+echoint merge cases/jane-doe/*.json --title "Jane Doe" \
+    -o cases/jane-doe/case.html -o cases/jane-doe/case.json -o cases/jane-doe/case.graphml
+echoint show cases/jane-doe/case.json --summary
+```
+
+Write the answer as follows:
+
+1. **Scope and purpose**: seeds, hints, the purpose, and the sources that failed or were skipped.
+2. **Identity summary**: the identifiers you're confident about. Give each one's confidence and the
+   evidence behind it, citing URLs.
+3. **Professional footprint**: employers, roles, company affiliations and register entries, with "as of"
+   dates where known.
+4. **Online accounts**: confirmed and high-confidence first. Mention archived-only profiles with their
+   first and last archived dates.
+5. **Exposure**: breaches and infostealer hits (facts only), plus anything that reveals more than
+   intended, such as a private association membership that hints at a home area.
+6. **Entities and relationships**: the key edges. Point to `case.html` for the interactive graph and to
+   `case.graphml`.
+7. **Open questions**: unresolved namesakes, pages that couldn't be read, and next steps.
+
+For a **self-audit**, end with concrete hardening steps:
+- set Instagram, Facebook and LinkedIn visibility
+- delete or lock old accounts
+- ask the Wayback Machine to exclude pages
+- for register and aggregator entries, request removal or limit them where the law allows (e.g. GDPR
+  Art. 17/21 objections for aggregators; register data itself usually stays)
+- prefer role addresses over personal ones on public listings
+
+## 7. Interpreting sources
+
+- **Wayback hits** show that a page existed; the title is a snapshot from that date. LinkedIn prefix hits
+  (`jane-doe-4b21a`) are often namesakes.
+- **Team, imprint and partner pages** are strong evidence of employment and role. The snippet shows the
+  exact wording ("Geschäftsleiter" isn't the same as a registered "Geschäftsführer").
+- **Registers** (Handelsregister, OpenCorporates `person-officers`, North Data, companyhouse) record
+  official roles. Aggregators also index associations (e.V.), which can reveal private affiliations.
+- **Search scraping** (`--scrape-search`) is unreliable. Prefer API keys, SearXNG or your WebSearch.
+- **Breaches**: the address appeared in breach data. **Infostealer**: a device that used the identifier
+  was infected, so treat its saved credentials as compromised.
+- **Shodan CVEs** come from version banners and are unverified. Organisations from GitHub, ORCID or
+  OpenAlex are self-reported or bibliographic and may be out of date.
+
+## 8. Command reference
+
+```
+echoint person NAME [--email E]... [--username U]... [--profile URL]... [--page URL]... [--company C]
+               [--domain D] [--location L] [--check-usernames] [--purpose P] [-q] [--json] [-o FILE]...
+echoint investigate SEED [person hints] [--depth N] [--max-scans N] [-o FILE]...
+echoint email|username|domain|ip TARGET [-s mod,mod] [-x mod] [--passive] [--pivot] [-o FILE]...
+echoint show REPORT.json [--summary] [--kind K,K] [--min-confidence C] [--min-severity S]
+                         [--grep T] [--target V] [--relations [--explicit]] [--format text|tsv|json]
+echoint merge A.json B.json ... -o case.html -o case.json -o case.graphml [--title T]
+echoint sources [-t person|email|username|domain|ip]
+```
+
+Output formats are chosen by file extension: `.html` (interactive report with an entity graph), `.json`,
+`.md`, `.csv`, `.graphml`. `--json` prints the JSON to stdout.
