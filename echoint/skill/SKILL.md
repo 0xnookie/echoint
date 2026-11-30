@@ -1,6 +1,6 @@
 ---
 name: echoint
-description: Run autonomous OSINT digital-footprint investigations with the ECHOINT CLI on a person (full name, optionally with email, company or location), an email address, a username, a domain or an IP. Finds social and professional profiles (LinkedIn, XING, Instagram, Facebook, X, GitHub, and archived MySpace/Google+ pages), employers and roles from team pages, imprints, partner listings and company registers, email addresses, breach and infostealer exposure (which addresses leaked passwords), an organisation's current and former staff for authorised assessments, and infrastructure. Builds an entity/relationship graph with confidence and evidence. Use when the user asks to trace, investigate, map or audit the digital footprint of someone or something, or asks for OSINT, recon, background or due-diligence research, attack-surface mapping or a self-audit.
+description: Run autonomous OSINT digital-footprint investigations with the ECHOINT CLI on a person (full name, optionally with email, company or location), an email address, a username, a domain, an IP or a company by its legal name (official register entries, officers and history from the Handelsregister and other national registers). Finds social and professional profiles (LinkedIn, XING, Instagram, Facebook, X, GitHub, and archived MySpace/Google+ pages), employers and roles from team pages, imprints, partner listings and company registers, email addresses, breach and infostealer exposure (which addresses leaked passwords), an organisation's current and former staff for authorised assessments, and infrastructure. Builds an entity/relationship graph with confidence and evidence. Use when the user asks to trace, investigate, map or audit the digital footprint of someone or something, or asks for OSINT, recon, background or due-diligence research, attack-surface mapping or a self-audit.
 ---
 
 # ECHOINT investigations
@@ -98,8 +98,21 @@ Footprint data about people is personal data. Follow these rules every time.
 ```bash
 echoint investigate "Jane Doe" --company "ACME GmbH" --case cases/jane-doe -q   # autonomous: finds emails, handles, pivots
 echoint investigate "ACME GmbH" --case cases/acme -q                           # a company alone: resolves its domain
+echoint company "ACME GmbH" --case cases/acme -q                               # registers only, no website needed
 echoint show cases/jane-doe/01-investigate-jane-doe.json --summary
 ```
+
+- **Company registers** run on `echoint company NAME`, on domain scans (for the entity the imprint names)
+  and on company seeds whose website can't be found. Each company goes only to the registers of its
+  country (stated jurisdiction, VAT ID, legal form, TLD); pass `--country de|fr|no|fi|cz|ch|gb|nl` when
+  the name doesn't tell. Free: Handelsregister (DE), France, Norway, Finland, Czech Republic, GLEIF. Keys:
+  Zefix (CH), Companies House (UK), KVK (NL), OpenCorporates.
+- **The Handelsregister is rate-limited**: ECHOINT spends at most 30 portal requests an hour across all
+  scans (a lookup costs 3-4). Don't loop over many German companies; when the budget is used up, the
+  module says when the next lookup is possible. A domain scan whose imprint states court and HRB number
+  pins the exact entry.
+- Register officers are **registered roles**: Geschäftsführer(in), Vorstand, Prokurist(in), board members.
+  Registers give no contact data and ECHOINT drops birth dates and home addresses.
 
 Add hints when you have them (`--email`, `--username`, `--profile`, `--location`, `--domain`); they raise
 confidence and seed extra lookups, but they are optional.
@@ -307,6 +320,11 @@ For a **self-audit**, end with concrete hardening steps:
   exact wording ("Geschäftsleiter" isn't the same as a registered "Geschäftsführer").
 - **Registers** (Handelsregister, OpenCorporates `person-officers`, North Data, companyhouse) record
   official roles. Aggregators also index associations (e.V.), which can reveal private affiliations.
+- **ECHOINT's own register modules** (`handelsregister`, `fr-registre`, `brreg`, `prh`, `ares`, `zefix`,
+  `opencorporates`, `companies-house-company`) report the entry they matched (`register`), its status and
+  officers. A company match is exact (same name, or the imprint's register number). `fr-registre-person`
+  matches people by name only: unless the company hint matches, treat its links as namesake-prone (it
+  flags when several people with different birth years share the name).
 - **Search scraping** (`--scrape-search`) is unreliable. Prefer API keys, SearXNG or your WebSearch.
 - **Breaches**: the address appeared in breach data. **Infostealer**: a device that used the identifier
   was infected, so treat its saved credentials as compromised.
@@ -341,10 +359,11 @@ echoint person NAME [--email E]... [--username U]... [--profile URL]... [--page 
 echoint investigate SEED [person hints] [--depth N] [--max-scans N] [-o FILE]...
 echoint email|username|domain|ip TARGET [-s mod,mod] [-x mod] [--passive] [--pivot] [-o FILE]...
 echoint domain DOMAIN [--org NAME] [--pivot]          # + staff roster, address pattern, leaked credentials
+echoint company "LEGAL NAME" [--country CC] [-s handelsregister,...]   # official company registers only
 echoint show REPORT.json [--summary] [--kind K,K] [--min-confidence C] [--min-severity S]
                          [--grep T] [--target V] [--relations [--explicit]] [--format text|tsv|json]
 echoint merge A.json B.json ... -o case.html -o case.json -o case.graphml [--title T]
-echoint sources [-t person|email|username|domain|ip]
+echoint sources [-t person|email|username|domain|ip|organization]
 echoint case init DIR --purpose P --subject self|organisation|public|private [--authorisation A] [--retention DAYS]
 echoint case show DIR
 echoint <scan> ... --case DIR [--subject S]           # purpose/subject from meta.json, auto-numbered output

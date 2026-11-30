@@ -185,6 +185,11 @@ def next_pivots(report: ScanReport, done: set[tuple[TargetType, str]]) -> list[t
             if handle and strong and site in {"GitHub", "Twitter / X", "Instagram", "Keybase", "Reddit", "TikTok",
                                               "Medium", "MySpace", "github", "twitter", "reddit"}:
                 out.append((TargetType.USERNAME, str(handle).lstrip("@"), f"{site} handle"))
+    if report.target_type is TargetType.ORGANIZATION:
+        # a company found only in registers: the website its register entry names gets a full domain scan
+        for r in report.results.relations:
+            if r.rel == "has_domain" and r.confidence in GOOD and r.dst.startswith("domain:"):
+                out.append((TargetType.DOMAIN, r.dst.split(":", 1)[1], "website named in the company register"))
     seen, unique = set(), []
     for t, v, why in out:
         key = (t, v.lower())

@@ -65,8 +65,9 @@ def select_modules(ttype: TargetType, ctx: Context) -> tuple[list[Module], list[
             continue
         if not explicit:
             # An explicit --sources list restricts the collectors (stage 1); enrichment stages
-            # keep following their flags (--no-resolve, --no-enrich, --pivot).
-            if opts.sources and cls.stage == 1:
+            # keep following their flags (--no-resolve, --no-enrich, --pivot). For a company target
+            # every module is a collector (the registers run in stage 2 only to follow org-profile).
+            if opts.sources and (cls.stage == 1 or ttype is TargetType.ORGANIZATION):
                 continue
             if not mod.enabled_by_options(opts):
                 continue

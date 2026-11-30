@@ -37,6 +37,8 @@ examples:
   echoint email someone@example.com
   echoint username johndoe -o johndoe.md
   echoint ip 203.0.113.7
+  echoint company "ACME GmbH"                    # company registers only (Handelsregister, ...)
+  echoint company "Example AS" --country no       # pick the register country explicitly
   echoint person "Jane Doe" --company "ACME" --domain acme.com --location Berlin
   echoint person "Jane Doe" --email jane@acme.com --profile https://www.linkedin.com/in/jane-doe
   echoint investigate "Jane Doe" --company ACME --depth 2 -o case/jane.html -o case/jane.json
@@ -50,7 +52,7 @@ examples:
   echoint config --init                         # create a config file for API keys
   echoint install-skill                         # install the agent skill (user skills folder)
 """
-SCAN_COMMANDS = ("scan", "domain", "email", "username", "ip", "person", "investigate")
+SCAN_COMMANDS = ("scan", "domain", "email", "username", "ip", "person", "company", "investigate")
 
 
 def _csv(value: str) -> list[str]:
@@ -97,6 +99,8 @@ def build_parser() -> argparse.ArgumentParser:
                                                  "the report is saved there as NN-<command>-<target>.json")
     s.add_argument("--org", default="", metavar="NAME",
                    help="domain scans: organisation name for employee discovery (default: the website's name)")
+    s.add_argument("--country", default="", metavar="CC", type=str.lower,
+                   help="company register lookups: the company's ISO country code (de, fr, no, fi, cz, ch, gb, nl, ...)")
     s.add_argument("--scrape-search", action="store_true",
                    help="allow scraping Bing/DuckDuckGo when no search API key is configured (unreliable)")
 
@@ -142,6 +146,12 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("person", parents=[scan, person, common], help=text, description=text,
                         formatter_class=argparse.RawDescriptionHelpFormatter, epilog=EXAMPLES)
     sp.add_argument("target", nargs="+", help='full name, e.g. "Jane Doe"')
+
+    text = ("a company by its legal name: register entry, status, seat, officers and history from official company "
+            "registers (Handelsregister, France, Norway, Finland, Czech Republic, UK, Switzerland, GLEIF, ...)")
+    sp = sub.add_parser("company", parents=[scan, common], help=text, description=text,
+                        formatter_class=argparse.RawDescriptionHelpFormatter, epilog=EXAMPLES)
+    sp.add_argument("target", nargs="+", help='legal name, e.g. "ACME GmbH"')
 
     text = "automatic investigation: scan a seed, then follow strong identifiers (emails, handles)"
     inv = sub.add_parser("investigate", parents=[scan, person, common], help=text, description=text,
@@ -271,6 +281,7 @@ def _options(args: argparse.Namespace) -> ScanOptions:
         max_resolve=args.max_resolve, max_enrich_ips=args.max_enrich_ips, max_pivot=args.max_pivot,
         crawl_pages=args.crawl_pages, module_timeout=args.module_timeout, scrape_search=args.scrape_search,
         person=hints, purpose=args.purpose, avatars=not args.no_avatars, org_name=args.org,
+        country=getattr(args, "country", "") or "",
         subject=args.subject or "unknown",
     )
 
@@ -279,6 +290,8 @@ def _resolve_target(args: argparse.Namespace) -> tuple[TargetType, str]:
     raw = " ".join(args.target) if isinstance(args.target, list) else args.target
     if args.command in ("scan", "investigate"):
         ttype = detect(raw)
+    elif args.command == "company":
+        ttype = TargetType.ORGANIZATION
     else:
         ttype = TargetType(args.command)
     return ttype, normalize(raw, ttype)
@@ -338,14 +351,15 @@ async def _scan(args: argparse.Namespace, console: Console) -> int:
 
     if ttype is TargetType.PERSON and is_company_name(target):
         found = await resolve_company_domain(make_ctx(), target)
-        if not found:
-            console.print(f"[red]error:[/red] {escape(target)} looks like a company, but no website naming it was found "
-                          f"- pass its domain instead (echoint domain example.com --org \"{escape(target)}\")")
-            await http.aclose()
-            return 2
         options.org_name = options.org_name or target
-        console.print(f"[dim]company seed {escape(target)} -> {found[0]} ({escape(found[1])})[/dim]")
-        ttype, target = TargetType.DOMAIN, found[0]
+        if found:
+            console.print(f"[dim]company seed {escape(target)} -> {found[0]} ({escape(found[1])})[/dim]")
+            ttype, target = TargetType.DOMAIN, found[0]
+        else:
+            # no website names the company: its register entries are still public
+            console.print(f"[dim]company seed {escape(target)}: no website names it - checking company registers "
+                          f"only (pass its domain for a full scan)[/dim]")
+            ttype = TargetType.ORGANIZATION
     elif ttype is TargetType.PERSON and options.person.company and not options.person.domain:
         company = options.person.company
         if is_domain(normalize_domain(company)):

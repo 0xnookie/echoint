@@ -16,6 +16,7 @@ class TargetType(str, enum.Enum):
     USERNAME = "username"
     IP = "ip"
     PERSON = "person"
+    ORGANIZATION = "organization"   # a company by its legal name: register lookups, no website needed
 
 
 CONFIDENCES = ("low", "medium", "high", "confirmed")

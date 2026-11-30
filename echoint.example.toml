@@ -18,7 +18,8 @@ brave = ""           # Brave Search API (web search for person/domain dorks) - h
 serpapi = ""         # SerpAPI Google results - https://serpapi.com/manage-api-key
 google_cse = ""      # Google Programmable Search API key - https://developers.google.com/custom-search/v1/overview
 google_cse_cx = ""   # Google Programmable Search engine ID (cx) for the key above
-opencorporates = ""  # OpenCorporates API token (company officer roles) - https://opencorporates.com/api_accounts/new
+opencorporates = ""  # OpenCorporates API token (company records and officer roles; free tier 50 requests a day) - https://opencorporates.com/api_accounts/new
+zefix = ""           # Swiss commercial register Zefix as "user:password" (free, request by email to zefix@bj.admin.ch)
 
 [settings]
 timeout = 20          # per-request timeout in seconds
@@ -29,3 +30,5 @@ concurrency = 25
 user_agent = ""       # empty = default ECHOINT user agent
 contact = ""          # URL or email for the User-Agent; required by Wikimedia (Wikidata person lookups)
 searxng_url = ""      # your SearXNG instance with JSON output enabled, e.g. "http://127.0.0.1:8888" (free web search)
+handelsregister_per_hour = 30  # German register portal requests per rolling hour (the portal allows 60; max 55)
+state_dir = ""        # where request budgets are kept (default: a 'state' folder next to the config file)

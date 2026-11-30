@@ -49,6 +49,12 @@ class FakeResolver:
         return None
 
 
+@pytest.fixture(autouse=True)
+def _isolated_state(tmp_path, monkeypatch):
+    """Request budgets (Handelsregister) go to a per-test folder, never the user's real state directory."""
+    monkeypatch.setenv("ECHOINT_STATE_DIR", str(tmp_path / "state"))
+
+
 @pytest.fixture
 def make_ctx():
     def factory(handler: Callable[[httpx.Request], httpx.Response] | None = None, *, dns=None, keys=None,

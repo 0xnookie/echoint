@@ -133,4 +133,9 @@ def normalize(value: str, ttype: TargetType) -> str:
         if not is_person_name(value):
             raise TargetError(f"invalid person name: {value!r} (use 'First Last', letters only)")
         return value
+    if ttype is TargetType.ORGANIZATION:
+        value = " ".join(value.split())
+        if len(value) < 2 or len(value) > 200 or not re.search(r"[^\W\d_]", value):
+            raise TargetError(f"invalid company name: {value!r}")
+        return value
     raise TargetError(f"unsupported target type {ttype}")

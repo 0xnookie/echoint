@@ -36,8 +36,10 @@ API_KEYS: dict[str, tuple[str, tuple[str, ...]]] = {
     "kvk": ("Dutch Chamber of Commerce (KVK) API key, paid - https://developers.kvk.nl/", ("KVK_API_KEY",)),
     "openalex": ("OpenAlex API key, free tier (required since 2026) - https://openalex.org/settings/api",
                  ("OPENALEX_API_KEY",)),
-    "opencorporates": ("OpenCorporates API token (company officer roles) - https://opencorporates.com/api_accounts/new",
-                       ("OPENCORPORATES_API_TOKEN",)),
+    "opencorporates": ("OpenCorporates API token (company records and officer roles; free tier 50 requests a day) - "
+                       "https://opencorporates.com/api_accounts/new", ("OPENCORPORATES_API_TOKEN",)),
+    "zefix": ("Swiss commercial register Zefix as 'user:password' (free, request by email to zefix@bj.admin.ch) - "
+              "https://www.zefix.admin.ch/ZefixPublicREST/", ("ZEFIX_CREDENTIALS",)),
 }
 
 DEFAULT_SETTINGS: dict[str, Any] = {
@@ -51,6 +53,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "searxng_url": "",
     "maigret_top": 500,
     "maigret_data": "",
+    "handelsregister_per_hour": 30,
+    "state_dir": "",
 }
 
 TEMPLATE = """# ECHOINT configuration
@@ -71,6 +75,8 @@ contact = ""          # URL or email for the User-Agent; required by Wikimedia (
 searxng_url = ""      # your SearXNG instance with JSON output enabled, e.g. "http://127.0.0.1:8888" (free web search)
 maigret_top = 500     # username scans: how many of Maigret's most popular sites to check
 maigret_data = ""     # optional local copy of Maigret's data.json (default: downloaded weekly to the cache)
+handelsregister_per_hour = 30  # German register portal requests per rolling hour (the portal allows 60; max 55)
+state_dir = ""        # where request budgets are kept (default: a 'state' folder next to this file)
 """
 
 

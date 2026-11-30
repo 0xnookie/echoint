@@ -55,6 +55,7 @@ echoint investigate "Jane Doe" --company "ACME GmbH" -o case.html   # finds emai
 echoint investigate "ACME GmbH" -o acme.html                         # a company alone: resolves its website
 echoint person "Jane Doe" --company ACME --domain acme.example -o case.html
 echoint domain example.com --passive -o example.html
+echoint company "ACME GmbH"         # official registers only: entry, status, officers, history
 echoint email someone@example.com
 echoint username janedoe
 echoint ip 203.0.113.7
@@ -122,6 +123,7 @@ The single-file `case.html` stays available for sharing one case offline.
 |---|---|
 | **Person** (name, plus optional email, username, company, domain, location, profile and page URLs) | Profiles from search dorks (with a search key) or from URLs you or your agent supply · **Wayback hunt** for vanity profile URLs on LinkedIn, Facebook, **MySpace**, XING, Google+, X, Instagram and about.me, reading archived headlines · **employer and role from team, about and imprint pages** · partner listings and register entries · GitHub, ORCID, OpenAlex and Wikidata records · OpenCorporates officer roles (key) · **verified email discovery** at the employer's domain · **profile pictures** · pivots into breaches, infostealers and accounts |
 | **Domain** | **Who operates it**: legal entity, register entry, VAT ID, registered officers, group links, brand redirects and earlier operators from archived imprints · LEI, Companies House and KVK records · **Current and former staff** with roles and first/last-seen dates · the address pattern and **which staff addresses leaked passwords** · Subdomains from 10+ passive sources · DNS, SPF/DMARC/DKIM posture · SaaS and email providers · RDAP/WHOIS · Wayback and Common Crawl history (`.env`, backups, admin panels, secrets in URLs) · emails and names · breaches of the site · infostealer-infected staff and users · website crawl (tech, trackers, socials, security headers) · subdomain takeover · ASN, ports and CVEs |
+| **Company** (legal name, optional `--country`) | **Official register entries** without needing a website: register number, status, seat, legal form, capital, purpose, founding date, names over time and **officers with roles and dates** from the German Handelsregister, France, Norway, Finland, the Czech Republic, Switzerland (Zefix, key), the UK (Companies House, key), the Netherlands (KVK, key), GLEIF and OpenCorporates (key) · the website a register names, followed by `investigate` |
 | **Email** | Breaches and pastes (HIBP, XposedOrNot, LeakCheck) · infostealer infections · Gravatar profile and linked accounts · PGP keys · GitHub accounts from commits · provider, disposable and role-address checks |
 | **Username** | Live checks on 44 sites (self-testing detectors) plus the 500 most popular sites of Maigret's database, each hit re-checked against a username nobody uses · hits **corroborated** against confirmed profiles (links, identical profile picture) · archived profiles on platforms that block live checks · GitHub profile, organisations, keys and **emails leaked in commits** · Keybase proofs · leaks and infostealer hits |
 | **IP** | Ports, CVEs, CPEs (Shodan InternetDB) · geolocation and ASN · RIR owner and abuse contact · PTR · co-hosted domains |
@@ -217,6 +219,37 @@ echoint domain acme.example --org "ACME GmbH" --pivot --purpose "SE assessment, 
   <img src="assets/screenshots/web-people.png" alt="People view: current and former staff with leaked credentials (fictional demo)" width="80%">
 </p>
 
+## Company registers
+
+`echoint company "ACME GmbH"` looks a company up in official registers by its legal name, with no website
+needed. Domain scans use the same registers for the entity their imprint names, and a company seed whose
+website ECHOINT can't find falls back to a register-only scan.
+
+| Register | Country | Key | What it adds |
+|---|---|---|---|
+| Handelsregister (`handelsregister`) | DE | none | Court and register number, status, seat; from the structured extract (SI): legal form, capital, purpose, founding date, Geschäftsführer, Vorstand, Prokuristen, general partners |
+| Recherche d'entreprises (`fr-registre`, `fr-registre-person`) | FR | none | SIREN, status, seat, activity, officers; for a person, the companies they direct |
+| Brønnøysund (`brreg`) | NO | none | Org number, status, capital, website, names over time, CEO, board and auditor |
+| PRH / YTJ (`prh`) | FI | none | Business ID, status, names over time, trade names, website (no officers in open data) |
+| ARES (`ares`) | CZ | none | IČO, file number, names over time, boards with membership dates, company shareholders |
+| Zefix (`zefix`) | CH | free on request | UID, status, purpose, capital, auditors, people joining and leaving from dated SOGC notices |
+| Companies House, KVK, GLEIF, OpenCorporates | UK, NL, global | see below | Officers with dates (UK), KVK numbers, LEIs and parents, records from 140+ registers |
+
+- **The right registers only.** Each company is looked up only where it can be registered: the
+  jurisdiction its imprint or VAT ID states, else its legal form ("GmbH" means DE, AT or CH; "AS" means NO),
+  else the website's TLD. Pass `--country de` when the name alone doesn't tell.
+- **Exact matches.** An imprint's court and HRB number pin the German entry. Otherwise a register entry
+  must carry the same name: "Siemens Aktiengesellschaft" matches "Siemens AG", but "ACME GmbH" never
+  matches "ACME AG".
+- **The Handelsregister has no API.** ECHOINT fills in the portal's forms like a browser, waits 3.5 seconds
+  between requests and keeps a budget that persists across scans: at most 30 portal requests an hour
+  (`settings.handelsregister_per_hour`, never more than 55), because the portal allows 60 and blocks
+  clients that exceed it. A lookup costs 3 requests, plus 1 for the structured extract. When the portal
+  can't serve the extract (`Errorcode A 450`), the register entry from the search is still reported.
+- **People's private data is dropped.** Registers publish birth dates and home addresses; ECHOINT keeps
+  names and roles only. Birth years help tell namesakes apart in French officer searches and are then
+  discarded.
+
 ## Cases: purpose, retention, changes and report checks
 
 Personal data needs a documented purpose before you collect it and a deletion date after. ECHOINT keeps
@@ -287,7 +320,8 @@ override the file.
 |---|---|
 | `hibp` | HIBP breached-account, paste and stealer-log search (domain lookups and Pwned Passwords are free) |
 | `brave`, `serper`, `serpapi`, `exa`, `tavily`, or `settings.searxng_url` | Web search for `person-web`, `web-search` and the LinkedIn/XING staff dorks of `employees`. Serper gives 2,500 free queries, Tavily 1,000 a month, and SearXNG is free if you self-host it (below). `google_cse` still works for existing keys, but Google's Custom Search JSON API takes no new customers and shuts down on 2027-01-01; Bing's search APIs were retired in August 2025 |
-| `opencorporates` | Company officer roles with dates (`person-officers`) |
+| `opencorporates` | Company records and officers with dates (`opencorporates`), a person's officer roles (`person-officers`). The free tier allows 50 requests a day |
+| `zefix` | The Swiss commercial register, as `user:password` (free; request credentials from zefix@bj.admin.ch) |
 | `companies_house` | UK officer appointments with appointment and resignation dates (free key) |
 | `kvk` | Dutch KVK numbers for the entities behind a domain (paid) |
 | `openalex` | Your own OpenAlex budget; without it, keyless requests share a small daily budget per IP |
@@ -296,6 +330,7 @@ override the file.
 | `virustotal`, `securitytrails`, `shodan`, `otx`, `urlscan`, `certspotter`, `ipinfo`, `emailrep` | Extra or better subdomain, IP and reputation data |
 | `settings.contact` | A URL or email for the User-Agent. Wikimedia (`person-wikidata`) and the SEC (`sec-edgar`) require it |
 | `settings.maigret_top` | How many of Maigret's most popular sites a username scan checks (default 500) |
+| `settings.handelsregister_per_hour` | Handelsregister portal requests per rolling hour, across scans (default 30, at most 55) |
 
 **Free web search with SearXNG.** Run a local instance and enable JSON output:
 
@@ -338,7 +373,8 @@ rating.
   (opt-in scrapers), `email-intel`, `gravatar`, `pgp-email`, `github-email`, `emailrep`*
 - **Breaches & leaks:** `hibp`*, `hibp-domain`, `xposedornot`, `xposedornot-domain`, `leakcheck`,
   `hudsonrock`, `email-pivot` (`--pivot`)
-- **Organisations & registers:** `org-profile`, `gleif`, `companies-house`*, `companies-house-company`*,
+- **Organisations & registers:** `org-profile`, `handelsregister`, `fr-registre`, `fr-registre-person`, `brreg`,
+  `prh`, `ares`, `zefix`*, `opencorporates`*, `gleif`, `companies-house`*, `companies-house-company`*,
   `kvk`*, `sec-edgar` (needs `settings.contact`)
 - **Accounts:** `accounts` (44 sites), `maigret-sites` (top 500 of Maigret's database), `account-links`
   (corroboration), `github-user`, `keybase`, `wayback-profiles`

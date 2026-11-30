@@ -19,6 +19,7 @@ from echoint.modules import (  # noqa: F401,E402
     orgprofile,
     person,
     registers,
+    registers_intl,
     subdomains,
     username,
 )

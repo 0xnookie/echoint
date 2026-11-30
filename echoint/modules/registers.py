@@ -13,6 +13,7 @@ from __future__ import annotations
 import base64
 import re
 import time
+from dataclasses import dataclass
 from typing import AsyncIterator
 
 from echoint import __version__
@@ -29,6 +30,8 @@ _FOREIGN_SUFFIX = re.compile(r"\b(?:B\.?V\.?|N\.?V\.?)$")
 def org_names(ctx: Context, jurisdiction: str | None = None) -> list[str]:
     """Legal names found so far (org-profile, employees) plus --org, optionally for one jurisdiction."""
     out = []
+    if ctx.target_type is TargetType.ORGANIZATION and ctx.main_target:
+        out.append(ctx.main_target.strip())
     if ctx.options.org_name:
         out.append(ctx.options.org_name.strip())
     for f in ctx.results.of_kind(Kind.ORGANIZATION):
@@ -45,9 +48,142 @@ def _ch_headers(ctx: Context) -> dict[str, str]:
     return {"Authorization": f"Basic {token}", "Accept": "application/json"}
 
 
+# spelled-out legal forms -> the abbreviation registers and imprints use interchangeably
+_LONG_FORMS = [
+    ("gesellschaft mit beschrankter haftung", "gmbh"), ("kommanditgesellschaft auf aktien", "kgaa"),
+    ("aktiengesellschaft", "ag"), ("kommanditgesellschaft", "kg"), ("offene handelsgesellschaft", "ohg"),
+    ("eingetragene genossenschaft", "eg"), ("eingetragener verein", "ev"), ("societas europaea", "se"),
+    ("limited", "ltd"), ("incorporated", "inc"), ("corporation", "corp"), ("public limited company", "plc"),
+    ("societe par actions simplifiee unipersonnelle", "sasu"), ("societe par actions simplifiee", "sas"),
+    ("societe a responsabilite limitee", "sarl"), ("societe anonyme", "sa"), ("allmennaksjeselskap", "asa"),
+    ("aksjeselskap", "as"), ("osakeyhtio", "oy"), ("akciova spolecnost", "as"),
+    ("spolecnost s rucenim omezenym", "sro"), ("besloten vennootschap", "bv"), ("naamloze vennootschap", "nv"),
+]
+
+
+def company_key(name: str) -> str:
+    """Comparable form of a company name: 'Siemens Aktiengesellschaft' and 'SIEMENS AG' -> 'siemensag'."""
+    from echoint.core.names import fold, translit
+
+    text = " ".join(re.sub(r"[^a-z0-9]+", " ", fold(translit(name)).lower()).split())
+    for long, short in _LONG_FORMS:
+        text = re.sub(rf"\b{long}\b", short, text)
+    return text.replace(" ", "")
+
+
 def _same_company(a: str, b: str) -> bool:
-    norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower().replace("limited", "ltd"))  # noqa: E731
-    return norm(a) == norm(b)
+    return bool(a and b) and company_key(a) == company_key(b)
+
+
+# legal-form suffix -> where such companies are registered
+_FORM_JURISDICTIONS = [
+    (re.compile(r"\b(?:GmbH & Co\.? KG|gGmbH|GmbH|UG(?: \(haftungsbeschränkt\))?|KGaA|AG|OHG|KG|eG|e\.\s?V\.|SE)$"),
+     {"de", "at", "ch"}),
+    (re.compile(r"\b(?:Sàrl|Sarl|SA)$"), {"fr", "ch", "lu", "be"}),
+    (re.compile(r"\b(?:SAS|SASU|SARL|EURL|SNC|SCI|SCOP)$"), {"fr"}),
+    (re.compile(r"\b(?:ASA|AS)$"), {"no"}),
+    (re.compile(r"\b(?:A/S|ApS|I/S|IVS)$"), {"dk"}),
+    (re.compile(r"\b(?:Oyj|Oy)$"), {"fi"}),
+    (re.compile(r"\b(?:AB|Ab)$"), {"se", "fi"}),
+    (re.compile(r"(?:\bs\.\s?r\.\s?o\.|\bspol\. s r\.\s?o\.|\ba\.\s?s\.|\bk\.\s?s\.|\bv\.\s?o\.\s?s\.)$", re.I), {"cz", "sk"}),
+    (re.compile(r"\b(?:Ltd\.?|Limited|plc|PLC|LLP)$"), {"gb", "ie"}),
+    (re.compile(r"\b(?:B\.?V\.?|N\.?V\.?)$"), {"nl", "be"}),
+    (re.compile(r"\b(?:Inc\.?|LLC|Corp\.?|Corporation)$"), {"us"}),
+]
+_TLD_JURISDICTION = {"de": "de", "at": "at", "ch": "ch", "li": "li", "fr": "fr", "no": "no", "fi": "fi", "cz": "cz",
+                     "sk": "sk", "nl": "nl", "be": "be", "uk": "gb", "dk": "dk", "se": "se", "ie": "ie", "lu": "lu"}
+_VAT_JURISDICTION = {"de": "de", "at": "at", "ch": "ch", "fr": "fr", "no": "no", "fi": "fi", "cz": "cz", "nl": "nl",
+                     "gb": "gb", "be": "be", "dk": "dk", "se": "se", "lu": "lu", "it": "it", "es": "es", "pl": "pl"}
+
+
+def core_name(name: str) -> str:
+    """The name without its legal form: 'ACME Digital GmbH' -> 'ACME Digital'."""
+    name = " ".join(name.split()).rstrip(",")
+    for rx, _ in _FORM_JURISDICTIONS:
+        if rx.search(name):
+            return rx.sub("", name).strip(" ,") or name
+    return name
+
+
+def matches_company(found: str, wanted: str) -> bool:
+    """Same company, also when one register leaves the legal form out ('AIRBUS' for 'Airbus SAS').
+
+    Two different legal forms never match: 'ACME GmbH' is not 'ACME AG'.
+    """
+    if _same_company(found, wanted):
+        return True
+    found_core, wanted_core = core_name(found), core_name(wanted)
+    one_bare = found_core == " ".join(found.split()) or wanted_core == " ".join(wanted.split())
+    return one_bare and bool(found_core) and company_key(found_core) == company_key(wanted_core)
+
+
+def form_jurisdictions(name: str) -> set[str]:
+    """Countries whose registers use the legal form at the end of *name* ('ACME GmbH' -> de, at, ch)."""
+    name = " ".join(name.split()).rstrip(",")
+    return next((set(j) for rx, j in _FORM_JURISDICTIONS if rx.search(name)), set())
+
+
+@dataclass
+class Company:
+    """A legal entity to look up, with whatever identifiers are already known for it."""
+
+    name: str
+    jurisdiction: str = ""        # stated by a source (imprint, register), '' when unknown
+    register_court: str = ""      # "Amtsgericht München"
+    register_number: str = ""     # "HRB 6684", "KVK 12345678"
+    vat: str = ""                 # "DE123456789", "FR40383474814", "CHE-123.456.789"
+
+
+def companies(ctx: Context) -> list[Company]:
+    """Legal entities of this scan: the company target, --org and organisations sources tied to the domain."""
+    out: dict[str, Company] = {}
+
+    def add(c: Company) -> None:
+        key = company_key(c.name)
+        if not key:
+            return
+        old = out.get(key)
+        if old is None:
+            out[key] = c
+            return
+        for attr in ("jurisdiction", "register_court", "register_number", "vat"):
+            if not getattr(old, attr) and getattr(c, attr):
+                setattr(old, attr, getattr(c, attr))
+
+    if ctx.target_type is TargetType.ORGANIZATION and ctx.main_target:
+        add(Company(ctx.main_target.strip()))
+    if ctx.options.org_name:
+        add(Company(ctx.options.org_name.strip()))
+    for f in ctx.results.of_kind(Kind.ORGANIZATION):
+        if f.target is not None:
+            continue
+        legal = f.data.get("legal_name")
+        if legal:
+            vat = str(f.data.get("vat") or "")
+            stated = str(f.data.get("jurisdiction") or "") or _VAT_JURISDICTION.get(vat[:2].lower(), "")
+            add(Company(legal, stated, str(f.data.get("register_court") or ""),
+                        str(f.data.get("register_number") or ""), vat))
+    return list(out.values())[:5]
+
+
+def jurisdictions_of(ctx: Context, company: Company) -> set[str]:
+    """Where *company* is registered: --country, else a stated jurisdiction, its legal form, the site's TLD."""
+    if getattr(ctx.options, "country", ""):
+        return {ctx.options.country.lower()}
+    if company.jurisdiction:
+        return {company.jurisdiction.lower()}
+    found = form_jurisdictions(company.name)
+    if found:
+        return found
+    if ctx.target_type is TargetType.DOMAIN and ctx.main_target:
+        tld = _TLD_JURISDICTION.get(ctx.main_target.rsplit(".", 1)[-1].lower())
+        if tld:
+            return {tld}
+    return set()
+
+
+def companies_in(ctx: Context, jurisdiction: str) -> list[Company]:
+    return [c for c in companies(ctx) if jurisdiction in jurisdictions_of(ctx, c)]
 
 
 @register
@@ -95,7 +231,7 @@ class CompaniesHouseOfficer(Module):
 class CompaniesHouseCompany(Module):
     name = "companies-house-company"
     description = "UK Companies House: officers of the organisation behind the domain (dated appointments)"
-    targets = (TargetType.DOMAIN,)
+    targets = (TargetType.DOMAIN, TargetType.ORGANIZATION)
     category = "registers"
     requires_key = "companies_house"
     stage = 2
@@ -148,7 +284,7 @@ def _ch_person(raw: str) -> str:
 class Gleif(Module):
     name = "gleif"
     description = "GLEIF (free): Legal Entity Identifier, register ID and direct parent of the organisation"
-    targets = (TargetType.DOMAIN,)
+    targets = (TargetType.DOMAIN, TargetType.ORGANIZATION)
     category = "registers"
     stage = 2
     rate_limits = {"api.gleif.org": 0.5}
@@ -190,7 +326,7 @@ class Gleif(Module):
 class Kvk(Module):
     name = "kvk"
     description = "Dutch KVK Handelsregister (paid key): KVK numbers of the Dutch entities behind the domain"
-    targets = (TargetType.DOMAIN,)
+    targets = (TargetType.DOMAIN, TargetType.ORGANIZATION)
     category = "registers"
     requires_key = "kvk"
     stage = 2
