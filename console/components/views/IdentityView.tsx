@@ -53,7 +53,15 @@ export function IdentityView({ v }: { v: CaseView }) {
                   <ConfPill c={e.c} />
                 </div>
               ))}
-              {id.locations.map((l) => <div key={l}><MapPin size={15} className="text-muted" /><span className="flex-1">{l}</span></div>)}
+              {id.locations.map((l) => (
+                <div key={l}>
+                  <MapPin size={15} className="text-muted" />
+                  {id.maps?.[l] ? (
+                    <a className="flex-1 hover:underline" href={id.maps[l]} target="_blank" rel="noopener noreferrer"
+                       title="open in OpenStreetMap">{l} ↗</a>
+                  ) : <span className="flex-1">{l}</span>}
+                </div>
+              ))}
             </div>
           ) : <Empty>none found</Empty>}
         </Panel>

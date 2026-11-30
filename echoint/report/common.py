@@ -166,7 +166,8 @@ REL_LABELS = {
     "infected_by": "infected by", "has_subdomain": "has subdomain", "resolves_to": "resolves to",
     "announced_by": "announced by", "hosted_by": "hosted by", "associated_with": "associated with",
     "links_to": "links to", "has_key": "has key", "registered_as": "registered as", "pivot": "pivoted to",
-    "mentioned_on": "mentioned on", "has_domain": "has domain", "officer_of": "officer of",
+    "mentioned_on": "mentioned on", "has_domain": "has domain", "officer_of": "officer of", "leads": "leads",
+    "shareholder_of": "shareholder of", "taken_over_by": "taken over by",
     "password_leaked_in": "password leaked in", "credentials_stolen_by": "credentials stolen by",
     "redirects_to": "redirects to", "operates": "operates", "operated": "operated", "part_of": "part of",
     "preceded": "preceded", "named_in_filings_of": "named in filings of",
@@ -186,7 +187,7 @@ def relation_line(r: dict) -> str:
 def key_relations(graph: dict, limit: int = 60) -> list[dict]:
     """Most informative edges first: explicit (non-derived) person/identity edges, by confidence."""
     order = {"confirmed": 0, "high": 1, "medium": 2, "low": 3}
-    pri = {"works_at": 0, "worked_at": 0, "officer_of": 0, "educated_at": 1, "has_email": 1, "has_username": 1,
+    pri = {"leads": 0, "works_at": 0, "worked_at": 0, "officer_of": 0, "shareholder_of": 1, "educated_at": 1, "has_email": 1, "has_username": 1,
            "same_as": 1, "has_account": 2, "affiliated_with": 2, "mentioned_on": 2, "located_in": 3,
            "infected_by": 0, "credentials_stolen_by": 0, "password_leaked_in": 1, "exposed_in": 4,
            "operates": 1, "operated": 1, "part_of": 1, "preceded": 1, "redirects_to": 2}
@@ -201,7 +202,7 @@ def link_for(f: Finding) -> str | None:
     v = f.value
     if v.startswith(("http://", "https://")):
         return v
-    for key in ("url", "archive", "scan", "browse"):
+    for key in ("url", "osm_url", "archive", "scan", "browse"):
         if isinstance(f.data.get(key), str) and f.data[key].startswith("http"):
             return f.data[key]
     return None

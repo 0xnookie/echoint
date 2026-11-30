@@ -413,7 +413,13 @@ def test_norway_unit_roles_and_website(make_ctx):
     assert people == {"Kari Nordmann": "current", "Ola Nordmann": "former"}
     assert {r.src for r in relations(out, "worked_at")} == {"person:Ola Nordmann"}
     assert any(r.src == "organization:REVISJON AS" for r in relations(out, "officer_of"))
-    no_private_data(out, "1970-01-01", "Eksempelveien")
+    no_private_data(out, "1970-01-01")
+    # a company's registered address is kept (for the map); a sole proprietor's is their home: city only
+    assert org.data["address"] == "Eksempelveien 1, STAVANGER"
+    unit["organisasjonsform"] = {"kode": "ENK", "beskrivelse": "Enkeltpersonforetak"}
+    out = collect(Brreg(), "Example ASA", org_ctx(make_ctx, handler, "Example ASA"))
+    org = next(f for f in findings(out, "organization") if f.value == "Example ASA")
+    assert "address" not in org.data and org.data["city"] == "STAVANGER"
 
 
 # -- Finland ------------------------------------------------------------------------------------------

@@ -122,6 +122,7 @@ export interface CaseView {
     orgs: IdentityOrg[];
     emails: { v: string; c: Confidence; p?: boolean }[];   // p = guessed from the name, never found
     locations: string[];
+    maps?: Record<string, string>;   // location -> OpenStreetMap link
     accounts: number;
   };
   archive: { years: string[]; first: string | null; last: string | null } | null;

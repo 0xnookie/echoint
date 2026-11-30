@@ -315,7 +315,13 @@ class FranceRegistre(_RegisterModule):
                 continue
             siren = match.get("siren", "")
             seat = match.get("siege") or {}
+            # a sole trader's registered address is usually their home: city only
+            sole = bool((match.get("complements") or {}).get("est_entrepreneur_individuel")) or \
+                str(match.get("nature_juridique") or "") == "1000"
+            place = {} if sole else {"address": seat.get("adresse"), "lat": seat.get("latitude"),
+                                     "lon": seat.get("longitude")}
             for item in self.company(company, {
+                    **place,
                     "register": f"SIREN {siren}", "registered_name": match.get("nom_complet"),
                     "company_status": "active" if match.get("etat_administratif") == "A" else "closed",
                     "incorporated": match.get("date_creation"), "dissolved": match.get("date_fermeture"),
@@ -411,7 +417,12 @@ class Brreg(_RegisterModule):
                       "in liquidation" if unit.get("underAvvikling") or
                       unit.get("underTvangsavviklingEllerTvangsopplosning") else "active")
             capital = unit.get("kapital") or {}
+            office = unit.get("forretningsadresse") or {}
+            street = ", ".join(x for x in [*(office.get("adresse") or []),
+                                           f"{office.get('postnummer', '')} {office.get('poststed', '')}".strip()] if x)
+            sole = (unit.get("organisasjonsform") or {}).get("kode") == "ENK"   # sole proprietorship: home address
             for item in self.company(company, {
+                    "address": "" if sole else street,
                     "register": f"Enhetsregisteret {orgnr}", "registered_name": unit.get("navn"),
                     "legal_form": (unit.get("organisasjonsform") or {}).get("beskrivelse"), "company_status": status,
                     "incorporated": unit.get("stiftelsesdato"), "dissolved": unit.get("slettedato"),
@@ -487,7 +498,12 @@ class Prh(_RegisterModule):
             situations = [_fi_text(s.get("descriptions")) for s in match.get("companySituations") or []]
             address = next((a for a in match.get("addresses") or [] if a.get("type") == 1), {})
             city = next((p.get("city") for p in address.get("postOffices") or [] if p.get("languageCode") == "1"), "")
+            form = _fi_text(((match.get("companyForms") or [{}])[0]).get("descriptions")).lower()
+            sole = "sole trader" in form or "toiminimi" in form or "elinkeinonharjoittaja" in form
+            street = " ".join(x for x in (address.get("street"), address.get("buildingNumber")) if x)
+            line = ", ".join(x for x in (street, f"{address.get('postCode', '')} {_title(city or '')}".strip()) if x)
             for item in self.company(company, {
+                    "address": "" if sole or not street else line,
                     "register": f"Business ID {bid}", "registered_name": current,
                     "legal_form": _fi_text(((match.get("companyForms") or [{}])[0]).get("descriptions")),
                     "company_status": "ended" if match.get("endDate") else (", ".join(s for s in situations if s)
@@ -543,7 +559,9 @@ class Ares(_RegisterModule):
             rec = next((z for z in records if z.get("primarniZaznam")), records[0] if records else {})
             files = [s for s in rec.get("spisovaZnacka") or [] if not s.get("datumVymazu")]
             file_no = f"{files[0].get('oddil', '')} {files[0].get('vlozka', '')} ({files[0].get('soud', '')})" if files else ""
+            sole = str(subject.get("pravniForma") or "").startswith("1")   # 1xx: natural persons in business
             for item in self.company(company, {
+                    "address": "" if sole else seat.get("textovaAdresa"),
                     "register": f"IČO {ico}", "registered_name": subject.get("obchodniJmeno"), "vat": subject.get("dic"),
                     "file_number": file_no.strip(), "incorporated": subject.get("datumVzniku"),
                     "dissolved": subject.get("datumZaniku"), "city": seat.get("nazevObce"),
@@ -659,7 +677,12 @@ class Zefix(_RegisterModule):
                 continue
             pretty = f"CHE-{uid[3:6]}.{uid[6:9]}.{uid[9:12]}" if len(uid) == 12 else uid
             form = ((rec.get("legalForm") or {}).get("name") or {})
+            addr = rec.get("address") or {}
+            street = " ".join(x for x in (addr.get("street"), addr.get("houseNumber")) if x)
+            sole = "einzel" in str(form.get("de") or "").lower()   # sole proprietorship: home address
             for item in self.company(company, {
+                    "address": "" if sole or not street else
+                    f"{street}, {addr.get('swissZipCode', '')} {addr.get('city', '')}".strip(" ,"),
                     "register": f"UID {pretty}", "registered_name": rec.get("name"),
                     "legal_form": form.get("en") or form.get("de"), "seat": rec.get("legalSeat"),
                     "company_status": (rec.get("status") or "").lower().replace("_", " "),
@@ -749,6 +772,7 @@ class OpenCorporatesCompany(_RegisterModule):
                     "jurisdiction": jur, "register": f"{jur.upper()} {number}", "registered_name": match.get("name"),
                     "company_status": match.get("current_status"), "company_type": match.get("company_type"),
                     "incorporated": match.get("incorporation_date"), "dissolved": match.get("dissolution_date"),
+                    "address": match.get("registered_address_in_full"),
                     "former_names": [{"name": n.get("company_name"), "to": n.get("con_date") or n.get("end_date", "")}
                                      for n in match.get("previous_names") or [] if n.get("company_name")],
                     "url": match.get("opencorporates_url"), "context": "OpenCorporates"},

@@ -99,8 +99,12 @@ def identity(report: ScanReport, graph: dict) -> dict[str, Any]:
     order = {"works at": 0, "officer of": 0, "worked at": 1, "studied at": 2, "affiliated with": 3}
     orgs.sort(key=lambda o: (order.get(o["rel"], 9), -CONFIDENCE_RANK.get(o["conf"], 0)))
     accounts = sum(1 for f in report.results if f.kind in ("account", "profile"))
-    return {"avatars": avatars[:12], "orgs": orgs[:20], "emails": emails[:20], "locations": locs[:5],
-            "accounts": accounts}
+    # OpenStreetMap links for the locations (geolocate module)
+    maps = {f.value: f.data["osm_url"] for f in report.results
+            if f.kind == "location" and str(f.data.get("osm_url", "")).startswith("https://www.openstreetmap.org/")}
+    locs = list(dict.fromkeys(locs))[:5]
+    return {"avatars": avatars[:12], "orgs": orgs[:20], "emails": emails[:20], "locations": locs,
+            "maps": {loc: maps[loc] for loc in locs if loc in maps}, "accounts": accounts}
 
 
 _CRED_RELS = ("password_leaked_in", "credentials_stolen_by")

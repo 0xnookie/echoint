@@ -251,7 +251,8 @@ class CompaniesHouseCompany(Module):
             number = match.get("company_number")
             yield self.F(Kind.ORGANIZATION, name, {"jurisdiction": "gb", "register": f"Companies House {number}",
                                                    "company_status": match.get("company_status"),
-                                                   "incorporated": match.get("date_of_creation")})
+                                                   "incorporated": match.get("date_of_creation"),
+                                                   "address": match.get("address_snippet") or ""})
             yield self.R(("organization", name), "registered_as", ("registration", f"Companies House {number}"), "high",
                          "Companies House search (exact name)", valid_from=match.get("date_of_creation") or "")
             offs = await ctx.http.get_json(f"{CH}/company/{number}/officers", params={"items_per_page": 50}, headers=hdr)
@@ -303,11 +304,14 @@ class Gleif(Module):
             rec = records[0]
             ent = rec["attributes"]["entity"]
             lei = rec.get("id")
+            legal = ent.get("legalAddress") or {}
+            address = ", ".join(x for x in [*(legal.get("addressLines") or []),
+                                            f"{legal.get('postalCode') or ''} {legal.get('city') or ''}".strip()] if x)
             yield self.F(Kind.ORGANIZATION, name, {
                 "lei": lei, "lei_status": rec["attributes"].get("registration", {}).get("status"),
                 "entity_status": ent.get("status"), "register_id": ent.get("registeredAs"),
-                "jurisdiction": (ent.get("jurisdiction") or "").lower(),
-                "city": (ent.get("legalAddress") or {}).get("city"), "context": "GLEIF LEI record"})
+                "jurisdiction": (ent.get("jurisdiction") or "").lower()[:2],
+                "city": legal.get("city"), "address": address, "context": "GLEIF LEI record"})
             yield self.R(("organization", name), "registered_as", ("registration", f"LEI {lei}"), "high", "GLEIF")
             try:
                 parent = await ctx.http.get_json(f"{GLEIF}/lei-records/{lei}/direct-parent")

@@ -121,9 +121,9 @@ The single-file `case.html` stays available for sharing one case offline.
 
 | Target | What you get |
 |---|---|
-| **Person** (name, plus optional email, username, company, domain, location, profile and page URLs) | Profiles from search dorks (with a search key) or from URLs you or your agent supply · **Wayback hunt** for vanity profile URLs on LinkedIn, Facebook, **MySpace**, XING, Google+, X, Instagram and about.me, reading archived headlines · **employer and role from team, about and imprint pages** · partner listings and register entries · GitHub, ORCID, OpenAlex and Wikidata records · OpenCorporates officer roles (key) · **verified email discovery** at the employer's domain · **profile pictures** · pivots into breaches, infostealers and accounts |
+| **Person** (name, plus optional email, username, company, domain, location, profile and page URLs) | Profiles from search dorks (with a search key) or from URLs you or your agent supply · **Wayback hunt** for vanity profile URLs on LinkedIn, Facebook, **MySpace**, XING, Google+, X, Instagram and about.me, reading archived headlines · **employer and role from team, about and imprint pages** · partner listings and register entries · GitHub, ORCID, OpenAlex and Wikidata records · OpenCorporates officer roles (key) · **verified email discovery** at the employer's domain · **colleagues** at the employer (registered officers, team pages, archives, GitHub org) and whether the person **leads** the company · **profile pictures** · places on **OpenStreetMap** · pivots into breaches, infostealers and accounts |
 | **Domain** | **Who operates it**: legal entity, register entry, VAT ID, registered officers, group links, brand redirects and earlier operators from archived imprints · LEI, Companies House and KVK records · **Current and former staff** with roles and first/last-seen dates · the address pattern and **which staff addresses leaked passwords** · Subdomains from 10+ passive sources · DNS, SPF/DMARC/DKIM posture · SaaS and email providers · RDAP/WHOIS · Wayback and Common Crawl history (`.env`, backups, admin panels, secrets in URLs) · emails and names · breaches of the site · infostealer-infected staff and users · website crawl (tech, trackers, socials, security headers) · subdomain takeover · ASN, ports and CVEs |
-| **Company** (legal name, optional `--country`) | **Official register entries** without needing a website: register number, status, seat, legal form, capital, purpose, founding date, names over time and **officers with roles and dates** from the German Handelsregister, France, Norway, Finland, the Czech Republic, Switzerland (Zefix, key), the UK (Companies House, key), the Netherlands (KVK, key), GLEIF and OpenCorporates (key) · the website a register names, followed by `investigate` |
+| **Company** (legal name, optional `--country`) | **Official register entries** without needing a website: register number, status, seat, legal form, capital, purpose, founding date, names over time and **officers with roles and dates** from the German Handelsregister, France, Norway, Finland, the Czech Republic, Switzerland (Zefix, key), the UK (Companies House, key), the Netherlands (KVK, key), GLEIF and OpenCorporates (key) · the **staff** at the website a register names · the registered address on **OpenStreetMap** · the website, followed by `investigate` |
 | **Email** | Breaches and pastes (HIBP, XposedOrNot, LeakCheck) · infostealer infections · Gravatar profile and linked accounts · PGP keys · GitHub accounts from commits · provider, disposable and role-address checks |
 | **Username** | Live checks on 44 sites (self-testing detectors) plus the 500 most popular sites of Maigret's database, each hit re-checked against a username nobody uses · hits **corroborated** against confirmed profiles (links, identical profile picture) · archived profiles on platforms that block live checks · GitHub profile, organisations, keys and **emails leaked in commits** · Keybase proofs · leaks and infostealer hits |
 | **IP** | Ports, CVEs, CPEs (Shodan InternetDB) · geolocation and ASN · RIR owner and abuse contact · PTR · co-hosted domains |
@@ -250,6 +250,39 @@ website ECHOINT can't find falls back to a register-only scan.
   names and roles only. Birth years help tell namesakes apart in French officer searches and are then
   discarded.
 
+## Colleagues and staff
+
+When a scan learns where a person works (a team page, a register entry, `--company`/`--domain`), the
+`colleagues` module lists the people at that employer. A company target gets the same list for the
+website its register entry names.
+
+```bash
+echoint person "Jane Doe" --company "ACME GmbH" --domain acme.example   # Jane's colleagues at ACME
+echoint company "ACME AS"                                               # the company's staff
+```
+
+- **Sources**, the same as a domain scan's staff roster: officers named in the imprint, registered
+  officers from the company registers of its country, the team and about pages (current staff), archived
+  team pages (former staff), LinkedIn/XING titles through a search API, and GitHub org members.
+- **Who leads the company.** If the person is the CEO, Geschäftsführer(in), Vorstand, founder, owner
+  (or the local equivalent, such as "Daglig leder"), the scan records that the person leads the company.
+  Everyone else is then listed as staff of that company, with their role, current/former status and
+  evidence.
+- **Colleagues are leads, nothing more.** They get no breach checks, email guesses or pivots of their
+  own, and `investigate` doesn't scan the same employer's staff twice. `-x colleagues` turns it off.
+
+## Locations on a map
+
+The `geolocate` module gives every place a scan finds coordinates and an OpenStreetMap link:
+
+- **Companies:** the registered address, at street level. France publishes coordinates; other addresses
+  are geocoded. A sole trader's registered address is usually their home, so it is never recorded.
+- **People:** the `--location` hint and locations stated on their profiles, at city level only.
+- **IPs:** ipinfo's approximate location.
+
+Links appear in the findings, the identity panel of both consoles and the reports. Geocoding uses
+OpenStreetMap's Nominatim at one request a second, at most 12 lookups per scan, with a 90-day cache.
+
 ## Cases: purpose, retention, changes and report checks
 
 Personal data needs a documented purpose before you collect it and a deletion date after. ECHOINT keeps
@@ -367,9 +400,10 @@ rating.
 - **Subdomains:** `crtsh`, `certspotter`, `hackertarget`, `urlscan`, `rapiddns`, `otx`, `virustotal`*,
   `securitytrails`*, `shodan-dns`*
 - **Archives:** `wayback`, `commoncrawl`, `wayback-profiles`
+- **Maps:** `geolocate` (OpenStreetMap)
 - **DNS / infrastructure:** `dns`, `rdap`, `axfr` (active), `resolve`, `ip-enrich`, `internetdb`, `ipinfo`,
   `rdap-ip`, `ptr`, `reverse-ip`, `shodan`*
-- **People & email:** `employees`, `pgp`, `web-search`†, `hunter`*, `github-code`*, `crawler` (active), `bing`/`duckduckgo`
+- **People & email:** `employees`, `colleagues`, `pgp`, `web-search`†, `hunter`*, `github-code`*, `crawler` (active), `bing`/`duckduckgo`
   (opt-in scrapers), `email-intel`, `gravatar`, `pgp-email`, `github-email`, `emailrep`*
 - **Breaches & leaks:** `hibp`*, `hibp-domain`, `xposedornot`, `xposedornot-domain`, `leakcheck`,
   `hudsonrock`, `email-pivot` (`--pivot`)

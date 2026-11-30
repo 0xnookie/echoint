@@ -208,15 +208,20 @@ async def investigate(seed: str, ttype: TargetType, make_ctx: Callable[[], Conte
     done: set[tuple[TargetType, str]] = {(ttype, seed.lower())}
     frontier: list[tuple[TargetType, str, int]] = [(ttype, seed, 0)]
     scans = 0
+    staff_done: set[str] = set()   # employer sites whose staff an earlier scan already listed (colleagues)
     while frontier and scans < max_scans:
         t, value, level = frontier.pop(0)
         ctx = make_ctx()
         if t is not TargetType.PERSON:
             ctx.options.person = PersonHints()
+        if t is TargetType.DOMAIN and value.lower() in staff_done:
+            ctx.options.exclude = [*ctx.options.exclude, "employees", "org-profile"]
         log(f"scan {scans + 1}/{max_scans}: {t.value} {value} (depth {level})")
         report = await run_scan(value, t, ctx, observer)
         reports.append(report)
         scans += 1
+        staff_done |= {str(d).lower() for f in report.results if f.kind == "info"
+                       for d in f.data.get("staff_domains") or []}
         if level + 1 > depth:
             continue
         # identifiers already pivoted inside this scan (e.g. by person-pivot) are not rescanned

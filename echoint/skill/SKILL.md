@@ -256,6 +256,14 @@ echoint domain acme.com --org "ACME GmbH" --pivot --purpose "<engagement / autho
   stealer-log hits on a Pro plan). Breaches flagged as spam lists or fabricated don't count as leaked
   passwords.
 
+- **`colleagues`** (runs on person and company scans) is the same staff mapping, pointed at the person's
+  employer or the company's registered website: imprint and registered officers, team pages, archived team
+  pages, LinkedIn/XING titles, GitHub org members. Colleagues carry `colleague_of`; a `person —leads→
+  organization` edge means the person is its CEO, Geschäftsführer(in), Vorstand, founder or owner. The
+  same rule applies as above: listing a person's colleagues is staff mapping, so outside an authorised
+  assessment or the user's own company, run person scans with `-x colleagues` and don't report
+  colleagues of private individuals.
+
 Your own WebSearch is still useful: `site:linkedin.com/in "ACME"`, `site:xing.com/profile "ACME"`,
 `"ACME" (Geschäftsführer OR CEO OR CTO OR "Head of")`, conference speaker pages and press releases. Pass
 team or listing URLs you find as `--page` on person scans of individual staff only if the engagement
@@ -325,6 +333,9 @@ For a **self-audit**, end with concrete hardening steps:
   officers. A company match is exact (same name, or the imprint's register number). `fr-registre-person`
   matches people by name only: unless the company hint matches, treat its links as namesake-prone (it
   flags when several people with different birth years share the name).
+- **Locations** carry an OpenStreetMap link (`osm_url`) and a `precision`: `address` for a company's
+  registered address, `city` for people (never more precise) and IPs. A geocoded profile location is the
+  best match for free text: check that the country fits before using it.
 - **Search scraping** (`--scrape-search`) is unreliable. Prefer API keys, SearXNG or your WebSearch.
 - **Breaches**: the address appeared in breach data. **Infostealer**: a device that used the identifier
   was infected, so treat its saved credentials as compromised.
