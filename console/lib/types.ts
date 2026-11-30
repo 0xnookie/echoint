@@ -120,7 +120,7 @@ export interface CaseView {
   identity: {
     avatars: IdentityAvatar[];
     orgs: IdentityOrg[];
-    emails: { v: string; c: Confidence }[];
+    emails: { v: string; c: Confidence; p?: boolean }[];   // p = guessed from the name, never found
     locations: string[];
     accounts: number;
   };

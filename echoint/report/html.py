@@ -15,7 +15,7 @@ from importlib.resources import files
 from typing import Any
 
 from echoint.core.graph import build_graph
-from echoint.core.models import CONFIDENCE_RANK, Finding, ScanReport, node_id, split_node
+from echoint.core.models import CONFIDENCE_RANK, Finding, ScanReport, is_guess, node_id, split_node
 from echoint.report.common import KIND_TITLES, REL_LABELS, detail, exposure_score, highlights, key_relations, label, link_for
 
 KIND_COLORS = {"person": "#8f86ff", "email": "#e3b341", "account": "#3fb950", "profile": "#3fb950",
@@ -72,7 +72,9 @@ def identity(report: ScanReport, graph: dict) -> dict[str, Any]:
     # low-confidence pictures (possible namesakes) go last; the page never shows one as "the" face
     avatars = [a for a in avatars if a["conf"] != "low"] + [a for a in avatars if a["conf"] == "low"]
     orgs, emails, locs = [], [], []
-    employers = {e2["dst"] for e2 in graph["edges"] if e2["src"] == root and e2["rel"] in ("works_at", "officer_of")}
+    guessed = {f.value for f in report.results if f.kind == "email" and is_guess(f.data)}
+    seen_emails: set[str] = set()
+    employers ={e2["dst"] for e2 in graph["edges"] if e2["src"] == root and e2["rel"] in ("works_at", "officer_of")}
     employer_domains = {e2["dst"] for e2 in graph["edges"] if e2["src"] in employers and e2["rel"] == "has_domain"}
     for edge in graph["edges"]:
         if edge["src"] != root:
@@ -87,9 +89,13 @@ def identity(report: ScanReport, graph: dict) -> dict[str, Any]:
                          "conf": edge["confidence"], "ev": "; ".join(edge["evidence"])[:160],
                          "rt": str(edge["data"].get("role_type") or ""), "w": window(edge["data"])})
         elif kind == "email":
-            emails.append({"v": value, "c": edge["confidence"]})
+            if value not in seen_emails:
+                seen_emails.add(value)
+                emails.append({"v": value, "c": edge["confidence"], "p": value in guessed})
         elif kind == "location":
             locs.append(value)
+    # addresses ECHOINT only guessed from the name come after the ones it found
+    emails.sort(key=lambda e: (e["p"], -CONFIDENCE_RANK.get(e["c"], 0)))
     order = {"works at": 0, "officer of": 0, "worked at": 1, "studied at": 2, "affiliated with": 3}
     orgs.sort(key=lambda o: (order.get(o["rel"], 9), -CONFIDENCE_RANK.get(o["conf"], 0)))
     accounts = sum(1 for f in report.results if f.kind in ("account", "profile"))

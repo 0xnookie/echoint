@@ -94,6 +94,16 @@ def _merge_value(old: Any, new: Any) -> Any:
     return old
 
 
+# data of an address built from a name pattern rather than found: 'guess' is "probable" (the company's own
+# format) or "possible" (a widespread format); older cases only carry 'probable'
+_GUESS_KEYS = ("guess", "probable", "pattern", "rank", "note", "confidence", "context")
+
+
+def is_guess(data: dict[str, Any]) -> bool:
+    """True for an address ECHOINT built from the name and did not find anywhere."""
+    return bool(data.get("guess") or data.get("probable"))
+
+
 @dataclass
 class Finding:
     kind: str
@@ -130,7 +140,14 @@ class Finding:
         for s in other.sources:
             if s not in self.sources:
                 self.sources.append(s)
-        for k, v in other.data.items():
+        incoming = other.data
+        if is_guess(self.data) and not is_guess(other.data):
+            # a guessed address turned up for real: the real finding's facts replace the guess
+            for k in _GUESS_KEYS:
+                self.data.pop(k, None)
+        elif is_guess(other.data) and not is_guess(self.data):
+            incoming = {k: v for k, v in other.data.items() if k not in _GUESS_KEYS}
+        for k, v in incoming.items():
             self.data[k] = _merge_value(self.data.get(k), v)
         if SEVERITY_RANK[other.severity] > SEVERITY_RANK[self.severity]:
             self.severity = other.severity
@@ -275,6 +292,8 @@ class ResultSet:
                 KIND_ORDER.get(f.kind, 99),
                 -SEVERITY_RANK[f.severity],
                 f.target or "",
+                is_guess(f.data),            # guessed addresses after found ones, likeliest first
+                f.data.get("rank", 0) if is_guess(f.data) else 0,
                 f.value,
             ),
         )

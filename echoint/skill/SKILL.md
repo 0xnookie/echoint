@@ -68,6 +68,9 @@ Footprint data about people is personal data. Follow these rules every time.
   - a company name ("Example B.V.") is resolved to its website, verified by the site naming the company
   - emails: verified address patterns at the employer's domain (ranked by the format the company's own
     staff addresses use), PGP key user IDs, git commit authors, Gravatar, breach and leak presence
+  - when no address verifies, `person-emails` lists the five likeliest as guesses (`guess`: `probable` =
+    the company's own format, `possible` = a common format). Report them as unverified guesses, never as
+    the person's address, and don't pivot on them
   - handles: profile vanity names, local parts of the person's addresses, name-derived guesses
   - every discovered identifier is pivoted; guesses only count once `account-links` corroborates them
   Run your own web-search ladder (section 3) in parallel and feed results back with `--profile`/`--page`.

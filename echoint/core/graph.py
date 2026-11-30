@@ -6,7 +6,7 @@ from typing import Any
 from xml.sax.saxutils import escape as xml_escape
 
 from echoint.core.exposure import credential_confidence, credential_data, link_people_to_emails, password_exposure
-from echoint.core.models import Relation, ScanReport, node_id, split_node
+from echoint.core.models import Relation, ScanReport, is_guess, node_id, split_node
 
 # finding kind -> relation from its owner (the scan target or a pivoted sub-target)
 OWNER_RELATIONS = {
@@ -51,6 +51,8 @@ def derive_relations(report: ScanReport, max_edges: int = 5000) -> list[Relation
             continue
         if f.kind == "email" and f.data.get("role_address"):
             continue  # an organisation's contact inbox (info@, hallo@) is not the person's address
+        if f.kind == "email" and is_guess(f.data):
+            continue  # a guessed address: only its own 'has_email ... unverified' edge, never 'uses email'
         if f.target:
             pivot_targets.add(f.target)
         owner = _owner(report, f.target)

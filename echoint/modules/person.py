@@ -15,10 +15,12 @@ from urllib.parse import quote, urlsplit
 
 from echoint import __version__
 from echoint.core.http import SourceError
-from echoint.core.models import Finding, Kind, Relation, TargetType
+from echoint.core.models import Finding, Kind, Relation, TargetType, is_guess
 from echoint.core.names import (
+    GENERIC_LOCALS,
     email_candidates,
     fold,
+    guess_addresses,
     name_matches,
     parse_professional_title,
     profile_slugs,
@@ -26,6 +28,7 @@ from echoint.core.names import (
     username_candidates,
 )
 from echoint.core.pages import (
+    address_formats,
     find_mentions,
     find_photo,
     org_page_links,
@@ -765,10 +768,10 @@ class PersonEmails(_PersonModule):
         if not await ctx.dns.query(domain, "MX"):
             self.note(f"{domain} has no MX records - addresses there are unlikely to exist")
         candidates = email_candidates(first, last, domain)
-        site_pattern = learned_pattern(ctx, domain)
+        site_pattern, basis = known_format(ctx, domain)
         if site_pattern:
             candidates.sort(key=lambda ap: ap[1] != site_pattern)
-            self.note(f"{domain} uses the {site_pattern} format (from staff addresses on its own pages)")
+            self.note(f"{domain} uses the {site_pattern} format (from {basis})")
         verified: dict[str, dict] = {}
         key = ctx.config.key("hunter")
         if key and ctx.options.passive:
@@ -824,33 +827,60 @@ class PersonEmails(_PersonModule):
                                             "verified_by": info["verified_by"], "position": info.get("position", "")})
             yield self.R(_person(target), "has_email", ("email", addr), conf,
                          f"matches name pattern; exists per {', '.join(info['verified_by'])}")
-        if site_pattern and not verified:
-            probable = next((a for a, pat in candidates if pat == site_pattern), "")
-            if probable:
-                # not proven to exist: a lead for the analyst, never pivoted automatically
-                yield self.F(Kind.EMAIL, probable, {"confidence": "low", "probable": True, "pattern": site_pattern,
-                                                    "context": f"probable: follows the {site_pattern} format used at {domain}"})
-                yield self.R(_person(target), "has_email", ("email", probable), "low",
-                             f"built from the {site_pattern} format other staff addresses at {domain} use (unverified)")
+        known = [f.value for f in ctx.results.of_kind(Kind.EMAIL)
+                 if f.target is None and not is_guess(f.data) and not f.data.get("role_address")
+                 and f.value.endswith("@" + domain) and person_like_email(f.value, first, last)]
+        if not verified and known:
+            self.note(f"no guesses: {', '.join(known[:2])} at {domain} was already found for the person")
+        elif not verified:
+            # nothing verified: the likeliest addresses as leads for the analyst - never evidence, never pivoted
+            for rank, (addr, pattern) in enumerate(guess_addresses(first, last, domain, site_pattern, MAX_GUESSES), 1):
+                probable = bool(site_pattern) and pattern == site_pattern
+                if probable:
+                    context = f"probable: follows the {pattern} format used at {domain} (unverified)"
+                    evidence = f"built from the {pattern} format staff addresses at {domain} use ({basis}); unverified"
+                else:
+                    context = f"possible: a common address format ({pattern}), unverified"
+                    evidence = f"guessed from the {pattern} format, one of the most common; unverified"
+                yield self.F(Kind.EMAIL, addr, {"confidence": "low", "guess": "probable" if probable else "possible",
+                                                "probable": probable, "pattern": pattern, "rank": rank,
+                                                "context": context})
+                yield self.R(_person(target), "has_email", ("email", addr), "low", evidence,
+                             guess="probable" if probable else "possible")
         yield self.F(Kind.INFO, f"Address patterns tried at {domain}: {len(candidates)}, verified: {len(verified)}",
                      {"candidates": [a for a, _ in candidates],
                       "note": "unverified candidates are guesses - do not treat them as the person's address"})
 
 
-_GENERIC_LOCAL = {"info", "hallo", "hello", "kontakt", "contact", "office", "support", "sales", "vertrieb", "service",
-                  "team", "mail", "jobs", "karriere", "career", "careers", "press", "presse", "buchhaltung", "rechnung",
-                  "invoice", "billing", "datenschutz", "privacy", "admin", "webmaster", "noreply", "no-reply", "post",
-                  "anfrage", "bewerbung", "marketing", "hr", "it", "security", "abuse", "legal", "dpo"}
+MAX_GUESSES = 5   # likeliest unverified addresses listed when none could be verified
+_GENERIC_LOCAL = GENERIC_LOCALS
+
+
+def known_format(ctx: Context, domain: str) -> tuple[str, str]:
+    """(format, basis) of the company's addresses, strongest evidence first: names printed next to staff
+    addresses on its own pages, then known staff names and addresses, then the shape of its addresses."""
+    from echoint.core.exposure import email_pattern
+
+    for f in ctx.results.of_kind(Kind.INFO):
+        if f.data.get("address_format") and f.data.get("domain") == domain:
+            return f.data["address_format"], (f"names next to {f.data.get('staff_addresses', 'its')} staff "
+                                              f"address(es) on its own pages")
+    pattern = email_pattern(list(ctx.results), domain)
+    if pattern:
+        return pattern[0], f"{pattern[1]} known staff name(s) and address(es)"
+    shape = learned_pattern(ctx, domain)
+    return (shape, "staff addresses on its own pages") if shape else ("", "")
 
 
 def learned_pattern(ctx: Context, domain: str) -> str:
-    """The address format a company uses, from personal-looking addresses at its domain already found."""
+    """The address format a company uses, from the shape of personal-looking addresses at its domain already
+    found. Without names it can't tell first.last from last.first; known_format() prefers name-based evidence."""
     counts = {"first.last": 0, "f.last": 0, "first_last": 0, "first-last": 0}
     for f in ctx.results.of_kind(Kind.EMAIL):
         local, _, dom = f.value.partition("@")
         if dom != domain and not dom.endswith("." + domain):
             continue
-        if local in _GENERIC_LOCAL:
+        if local in _GENERIC_LOCAL or is_guess(f.data):
             continue
         if re.fullmatch(r"[a-z]{2,}\.[a-z]{2,}(?:-[a-z]{2,})?", local):
             counts["first.last"] += 1
@@ -922,6 +952,9 @@ class PersonPages(_PersonModule):
                 yield item
         if len(domains) > 4:
             self.note(f"checking team pages of {', '.join(domains[:4])}; skipped {', '.join(domains[4:])}")
+        # staff addresses next to staff names on the employer's pages reveal its address format; only the
+        # format is kept, never the other people's names or addresses
+        formats: dict[str, dict[str, str]] = {}
         for d in domains[:4]:
             status, home, final = await self.fetch(ctx, f"https://{d}/")
             if not home:
@@ -937,15 +970,25 @@ class PersonPages(_PersonModule):
                     continue
                 done.add(link.rstrip("/"))
                 items = await self.read(target, ctx, link, first, last, provided=False, domains=domains, employer=d,
-                                        org_name=org_name)
+                                        org_name=org_name, formats=formats)
                 hits += bool(items)
                 for item in items:
                     yield item
             if not hits:
                 self.note(f"{d}: name not found on its team/about/imprint pages")
+        for d, seen in formats.items():
+            counts: dict[str, int] = {}
+            for pattern in seen.values():
+                counts[pattern] = counts.get(pattern, 0) + 1
+            best, n = max(counts.items(), key=lambda kv: kv[1])
+            yield self.F(Kind.INFO, f"Address format at {d}: {best} ({n} of {len(seen)} staff address(es) "
+                                    f"next to their names on its own pages)",
+                         {"address_format": best, "domain": d, "formats": counts, "staff_addresses": len(seen),
+                          "basis": "names printed next to staff addresses on the organisation's own pages"})
 
     async def read(self, target: str, ctx: Context, url: str, first: str, last: str, *, provided: bool,
-                   domains: list[str], employer: str | None = None, org_name: str = "") -> list:
+                   domains: list[str], employer: str | None = None, org_name: str = "",
+                   formats: dict[str, dict[str, str]] | None = None) -> list:
         status, page, final = await self.fetch(ctx, url)
         out: list = []
         if not page:
@@ -962,6 +1005,9 @@ class PersonPages(_PersonModule):
         text = page_text(page)
         mentions = find_mentions(text, first, last)
         host = (urlsplit(final).hostname or "").removeprefix("www.")
+        if formats is not None and employer:
+            for addr, (pattern, _) in address_formats(text, employer).items():
+                formats.setdefault(employer, {})[addr] = pattern
         if not mentions:
             hints = ctx.options.person
             on_site = employer is not None or any(host == d or host.endswith("." + d) for d in domains)

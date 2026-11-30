@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable
 
-from echoint.core.models import Finding, Relation, node_id
+from echoint.core.models import Finding, Relation, is_guess, node_id
 from echoint.core.names import email_candidates, split_name
 
 # HIBP data classes that mean a password (or something equivalent) left the service
@@ -100,39 +100,54 @@ def _person_names(findings: Iterable[Finding]) -> list[str]:
     return out
 
 
-def link_people_to_emails(findings: list[Finding], root_people: Iterable[str] = ()) -> list[Relation]:
-    """person -uses_email-> email when an address follows a personal pattern of that person's name.
+def _name_address_pairs(findings: list[Finding], root_people: Iterable[str] = ()) -> list[tuple[str, Finding, str]]:
+    """(name, email finding, pattern) for every address that follows a pattern of a known person's name.
 
-    'jane.doe@acme.example' <-> 'Jane Doe' is high confidence; initials-based patterns are medium.
-    Role inboxes and first-name-only addresses are never linked.
+    Role inboxes and addresses ECHOINT guessed itself are never evidence of anything.
     """
     people = list(dict.fromkeys([*root_people, *_person_names(findings)]))
     emails = {f.value.lower(): f for f in findings if f.kind == "email" and "@" in f.value
-              and not f.data.get("role_address")}
+              and not f.data.get("role_address") and not is_guess(f.data)}
     if not people or not emails:
         return []
     domains = {e.rpartition("@")[2] for e in emails}
-    out: list[Relation] = []
+    out: list[tuple[str, Finding, str]] = []
     for name in people:
         first, last, _ = split_name(re.sub(r"^(?:dr|prof)\.?\s+", "", name, flags=re.I))
         if not last:
             continue
         for domain in domains:
             for addr, pattern in email_candidates(first, last, domain):
-                conf = _PATTERN_CONF.get(pattern)
-                if conf and addr in emails:
-                    out.append(Relation(node_id("person", name), "uses_email", node_id("email", emails[addr].value),
-                                        "derived", conf, evidence=[f"address follows the {pattern} pattern"],
-                                        data={"pattern": pattern}))
+                if addr in emails:
+                    out.append((name, emails[addr], pattern))
+    return out
+
+
+def link_people_to_emails(findings: list[Finding], root_people: Iterable[str] = ()) -> list[Relation]:
+    """person -uses_email-> email when an address follows a personal pattern of that person's name.
+
+    'jane.doe@acme.example' <-> 'Jane Doe' is high confidence; initials-based patterns are medium.
+    Role inboxes and first-name-only or surname-only addresses are never linked.
+    """
+    out: list[Relation] = []
+    for name, f, pattern in _name_address_pairs(findings, root_people):
+        conf = _PATTERN_CONF.get(pattern)
+        if conf:
+            out.append(Relation(node_id("person", name), "uses_email", node_id("email", f.value),
+                                "derived", conf, evidence=[f"address follows the {pattern} pattern"],
+                                data={"pattern": pattern}))
     return out
 
 
 def email_pattern(findings: list[Finding], domain: str) -> tuple[str, int] | None:
-    """Most common personal address pattern at *domain*, from addresses linked to known names."""
+    """Most common personal address pattern at *domain*, from addresses of known names.
+
+    Unlike linking, every format counts here: 'meier@' next to Jonas Meier says the company uses surnames.
+    """
     counts: dict[str, int] = {}
-    for r in link_people_to_emails(findings):
-        if r.dst.endswith("@" + domain):
-            counts[r.data["pattern"]] = counts.get(r.data["pattern"], 0) + 1
+    for _, f, pattern in _name_address_pairs(findings):
+        if f.value.lower().endswith("@" + domain):
+            counts[pattern] = counts.get(pattern, 0) + 1
     if not counts:
         return None
     pattern, n = max(counts.items(), key=lambda kv: kv[1])

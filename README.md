@@ -154,6 +154,11 @@ echoint person "Jane Doe" --company "ACME" --domain acme.example --location Berl
     about and imprint pages give the role
   - email addresses come from address patterns verified to exist (ranked by the format the company's own
     staff addresses use), PGP key user IDs and git commit authors with the name
+  - the company's format is read from names printed next to staff addresses on its own pages
+    (`meier@` next to Jonas Meier = surname only); only the format is kept, never the colleagues' data
+  - when no address verifies, the five likeliest are listed as unverified guesses: **probable** (the
+    company's own format) or **possible** (the most common formats: `first.last`, `flast`, `first`, ...).
+    Guesses are low confidence and never pivoted or counted as evidence
   - handles come from profile vanity names, the person's own address local parts and name-derived guesses;
     guessed hits count only after `account-links` ties them to a confirmed profile or the employer
   - double surnames ("Doe-Smith" for "Doe") are flagged as probable namesakes

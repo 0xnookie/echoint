@@ -191,7 +191,9 @@ def key_relations(graph: dict, limit: int = 60) -> list[dict]:
            "infected_by": 0, "credentials_stolen_by": 0, "password_leaked_in": 1, "exposed_in": 4,
            "operates": 1, "operated": 1, "part_of": 1, "preceded": 1, "redirects_to": 2}
     edges = [e for e in graph["edges"] if e["rel"] not in ("resolves_to", "announced_by", "has_subdomain")]
-    edges.sort(key=lambda e: (e["sources"] == ["derived"], pri.get(e["rel"], 5), order.get(e["confidence"], 9)))
+    # guessed addresses are leads, not relationships: they go last
+    edges.sort(key=lambda e: (bool((e.get("data") or {}).get("guess")), e["sources"] == ["derived"],
+                              pri.get(e["rel"], 5), order.get(e["confidence"], 9)))
     return edges[:limit]
 
 

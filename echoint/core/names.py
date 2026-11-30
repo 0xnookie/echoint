@@ -86,6 +86,13 @@ def username_candidates(first: str, last: str, limit: int = 12) -> list[str]:
     return out[:limit]
 
 
+def _local_parts(f: str, l: str) -> tuple[tuple[str, str], ...]:
+    return ((f"{f}.{l}", "first.last"), (f"{f}{l}", "firstlast"), (f"{f[0]}{l}", "flast"),
+            (f"{f[0]}.{l}", "f.last"), (f, "first"), (f"{f}{l[0]}", "firstl"),
+            (f"{f}_{l}", "first_last"), (f"{l}.{f}", "last.first"), (f"{l}{f[0]}", "lastf"),
+            (f"{f}-{l}", "first-last"), (l, "last"))
+
+
 def email_candidates(first: str, last: str, domain: str) -> list[tuple[str, str]]:
     """Common corporate address patterns -> [(address, pattern)]."""
     out: list[tuple[str, str]] = []
@@ -93,15 +100,65 @@ def email_candidates(first: str, last: str, domain: str) -> list[tuple[str, str]
     for f, l in _ascii_pairs(first, last):
         if not l:
             continue
-        for local, pattern in ((f"{f}.{l}", "first.last"), (f"{f}{l}", "firstlast"), (f"{f[0]}{l}", "flast"),
-                               (f"{f[0]}.{l}", "f.last"), (f, "first"), (f"{f}{l[0]}", "firstl"),
-                               (f"{f}_{l}", "first_last"), (f"{l}.{f}", "last.first"), (f"{l}{f[0]}", "lastf"),
-                               (f"{f}-{l}", "first-last"), (l, "last")):
+        for local, pattern in _local_parts(f, l):
             addr = f"{local}@{domain}"
             if addr not in seen:
                 seen.add(addr)
                 out.append((addr, pattern))
     return out
+
+
+# corporate address formats, most widespread first: the order guesses follow when a company's own format is unknown
+COMMON_FORMATS = ("first.last", "flast", "first", "firstlast", "f.last", "last", "firstl", "first_last", "lastf",
+                  "last.first", "first-last")
+
+# shared inboxes: never one person's address, so they say nothing about a company's address format
+GENERIC_LOCALS = frozenset({
+    "info", "hallo", "hello", "kontakt", "contact", "office", "support", "sales", "vertrieb", "service", "team", "mail",
+    "jobs", "karriere", "career", "careers", "press", "presse", "buchhaltung", "rechnung", "invoice", "billing",
+    "datenschutz", "privacy", "admin", "webmaster", "noreply", "no-reply", "post", "anfrage", "bewerbung", "marketing",
+    "hr", "it", "security", "abuse", "legal", "dpo"})
+
+
+def address_pattern(name: str, email: str) -> str | None:
+    """Which address format *email* follows for *name*: 'last' for meier@acme.de and Jonas Meier, else None."""
+    first, last, _ = split_name(re.sub(r"^(?:dr|prof)\.?\s+", "", name.strip(), flags=re.I))
+    if not first or not last:
+        return None
+    email = email.lower()
+    for addr, pattern in email_candidates(first, last, email.rpartition("@")[2]):
+        if addr == email:
+            return pattern
+    return None
+
+
+def guess_addresses(first: str, last: str, domain: str, known_format: str = "",
+                    limit: int = 5) -> list[tuple[str, str]]:
+    """Likeliest addresses when none could be verified -> [(address, pattern)].
+
+    The company's own format comes first (in every spelling, 'mueller' and 'muller'), then the most widespread
+    formats in the usual spelling. These are guesses for the analyst, never evidence.
+    """
+    # 'juergen.mueller' before 'jurgen.muller': companies spell umlauts out
+    pairs = [(f, l) for f, l in reversed(_ascii_pairs(first, last)) if l]
+    by_format: dict[str, list[str]] = {}
+    for f, l in pairs:
+        for local, pattern in _local_parts(f, l):
+            addrs = by_format.setdefault(pattern, [])
+            addr = f"{local}@{domain}"
+            if addr not in addrs:
+                addrs.append(addr)
+    out: list[tuple[str, str]] = [(a, known_format) for a in by_format.get(known_format, [])]
+    rest = [p for p in COMMON_FORMATS if p != known_format]
+    out += [(by_format[p][0], p) for p in rest if by_format.get(p)]
+    out += [(a, p) for p in rest for a in by_format.get(p, [])[1:]]
+    seen: set[str] = set()
+    unique = []
+    for addr, pattern in out:
+        if addr not in seen:   # 'jdoe' is both flast and firstl for a one-letter surname
+            seen.add(addr)
+            unique.append((addr, pattern))
+    return unique[:limit]
 
 
 def profile_slugs(first: str, last: str) -> dict[str, list[str]]:

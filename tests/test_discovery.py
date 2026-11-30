@@ -94,11 +94,83 @@ def test_probable_address_when_nothing_verifies(make_ctx):
                    options=ScanOptions(person=PersonHints(domain="acme.example")))
     ctx.results.add(Finding("email", "max.mustermann@acme.example", "person-pages", {"role_address": True}))
     out = collect(PersonEmails(), "Jane Doe", ctx)
-    (probable,) = [f for f in out if isinstance(f, Finding) and f.kind == "email"]
+    probable, *possible = [f for f in out if isinstance(f, Finding) and f.kind == "email"]
     assert probable.value == "jane.doe@acme.example" and probable.data["probable"] and probable.data["confidence"] == "low"
+    assert probable.data["guess"] == "probable" and probable.data["rank"] == 1
+    # the company's format first, then the most widespread others, all unverified
+    assert [f.value for f in possible] == ["jdoe@acme.example", "jane@acme.example", "janedoe@acme.example",
+                                           "j.doe@acme.example"]
+    assert {(f.data["guess"], f.data["confidence"]) for f in possible} == {("possible", "low")}
+    rels = [r for r in out if isinstance(r, Relation) and r.rel == "has_email"]
+    assert len(rels) == 5 and {r.confidence for r in rels} == {"low"}
+    assert all("unverified" in r.evidence[0] for r in rels)
     rep = ScanReport(target="Jane Doe", target_type=TargetType.PERSON)
-    rep.results.add(probable)
+    for f in [probable, *possible]:
+        rep.results.add(f)
     assert next_pivots(rep, set()) == []          # a guess is never pivoted automatically
+
+
+def test_possible_addresses_without_a_known_format(make_ctx):
+    from echoint.modules.person import PersonEmails
+
+    ctx = make_ctx(lambda r: httpx.Response(404), target_type=TargetType.PERSON,
+                   options=ScanOptions(person=PersonHints(domain="acme.example")))
+    out = collect(PersonEmails(), "Jürgen Müller", ctx)
+    guesses = [f for f in out if isinstance(f, Finding) and f.kind == "email"]
+    assert [f.value for f in guesses] == ["juergen.mueller@acme.example", "jmueller@acme.example",
+                                          "juergen@acme.example", "juergenmueller@acme.example",
+                                          "j.mueller@acme.example"]
+    assert all(f.data["guess"] == "possible" and not f.data["probable"] for f in guesses)
+    assert all(f.data["context"].startswith("possible: ") for f in guesses)
+
+
+def test_no_guesses_when_an_address_was_found_or_verified(make_ctx):
+    from echoint.modules.person import PersonEmails
+
+    ctx = make_ctx(lambda r: httpx.Response(404), target_type=TargetType.PERSON,
+                   options=ScanOptions(person=PersonHints(domain="acme.example")))
+    ctx.results.add(Finding("email", "jdoe@acme.example", "person-pages", {"confidence": "high"}))
+    mod = PersonEmails()
+    out = collect(mod, "Jane Doe", ctx)
+    assert not [f for f in out if isinstance(f, Finding) and f.kind == "email"]
+    assert any("already found" in n for n in mod.notes)
+
+
+def test_page_format_ranks_the_guesses(make_ctx):
+    from echoint.modules.person import PersonEmails
+
+    ctx = make_ctx(lambda r: httpx.Response(404), target_type=TargetType.PERSON,
+                   options=ScanOptions(person=PersonHints(domain="acme.example")))
+    # shape alone says first.last, but names next to the addresses say surname-only: the names win
+    ctx.results.add(Finding("email", "max.mustermann@acme.example", "person-pages", {"role_address": True}))
+    ctx.results.add(Finding("info", "Address format at acme.example: last", "person-pages",
+                            {"address_format": "last", "domain": "acme.example", "staff_addresses": 3}))
+    mod = PersonEmails()
+    out = collect(mod, "Jane Doe", ctx)
+    first = next(f for f in out if isinstance(f, Finding) and f.kind == "email")
+    assert first.value == "doe@acme.example" and first.data["guess"] == "probable"
+    assert any("uses the last format (from names next to 3 staff address(es)" in n for n in mod.notes)
+
+
+def test_person_pages_reads_the_address_format_but_keeps_no_staff_data(make_ctx):
+    from echoint.modules.person import PersonPages
+
+    team = ("<html><body><h1>Unser Team</h1><p>Jonas Meier · Geschäftsführer · meier@acme.example</p>"
+            "<p>Lisa Weber, Vertrieb, weber@acme.example</p><p>Office Manager: office@acme.example</p>"
+            "<p>Kontakt: info@acme.example</p></body></html>")
+
+    def handler(req):
+        return page(team) if req.url.host == "acme.example" else httpx.Response(404)
+
+    ctx = make_ctx(handler, target_type=TargetType.PERSON,
+                   options=ScanOptions(person=PersonHints(domain="acme.example")))
+    out = collect(PersonPages(), "Jane Doe", ctx)
+    (fmt,) = [f for f in out if isinstance(f, Finding) and f.data.get("address_format")]
+    assert fmt.data["address_format"] == "last" and fmt.data["staff_addresses"] == 2
+    assert fmt.data["formats"] == {"last": 2}
+    # the format is all that is kept: no colleague's name or address becomes a finding
+    blob = repr([f.to_dict() if isinstance(f, Finding) else f.to_dict() for f in out])
+    assert "meier@" not in blob and "Weber" not in blob
 
 
 def test_double_surname_is_a_namesake():

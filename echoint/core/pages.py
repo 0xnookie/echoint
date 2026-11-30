@@ -279,6 +279,49 @@ def find_photo(page: str, first: str, last: str, base_url: str) -> str | None:
     return None
 
 
+_NAME_TOKEN_RE = re.compile(rf"(?<![\w-]){_NAME_TOKEN}")
+
+
+def address_formats(text: str, domain: str, window: int = 160) -> dict[str, tuple[str, str]]:
+    """{address: (format, name)} for staff addresses at *domain* on a page, each explained by a name printed
+    next to it: 'Jonas Meier · Vertrieb · meier@acme.de' -> ('last', 'Jonas Meier').
+
+    Shared inboxes and addresses no nearby name explains are skipped, so a format is only ever read from
+    a person's name and their own address side by side.
+    """
+    from echoint.core.names import GENERIC_LOCALS, address_pattern
+
+    lower = text.lower()
+    out: dict[str, tuple[str, str]] = {}
+    for addr in sorted(extract_emails(text, domain)):
+        local = addr.partition("@")[0]
+        if local in GENERIC_LOCALS:
+            continue
+        at = re.search(r"(?<![\w.+-])" + re.escape(local) + r"\s*(?:@|\[at\]|\(at\))", lower)
+        if not at:
+            continue
+        lo = max(0, at.start() - window)
+        tokens = [(m.start() + lo, m.end() + lo, m.group(0)) for m in _NAME_TOKEN_RE.finditer(text[lo:at.end() + window])]
+        best: tuple[int, str, str] | None = None
+        for i in range(len(tokens)):
+            run = [tokens[i]]
+            for nxt in tokens[i + 1:i + 3]:   # 'Jonas Meier', 'Anna Maria Schmidt'
+                if text[run[-1][1]:nxt[0]].strip():
+                    break
+                run.append(nxt)
+            if len(run) < 2 or any(t[2].lower() in _NOT_NAMES for t in run):
+                continue
+            for size in (2, 3)[:len(run) - 1]:
+                name = " ".join(t[2] for t in run[:size])
+                pattern = address_pattern(name, addr)
+                distance = min(abs(run[0][0] - at.start()), abs(run[size - 1][1] - at.start()))
+                if pattern and (best is None or distance < best[0]):
+                    best = (distance, pattern, name)
+        if best:
+            out[addr] = (best[1], best[2])
+    return out
+
+
 def person_like_email(email: str, first: str, last: str) -> bool:
     local = fold(email.split("@", 1)[0]).lower()
     f, l = fold(first).lower(), fold(last).lower()

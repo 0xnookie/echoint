@@ -133,6 +133,56 @@ def test_people_linked_to_addresses_by_pattern():
     assert email_pattern(findings, "acme.example") == ("first.last", 2)
 
 
+def test_email_pattern_learns_every_format_but_links_only_personal_ones():
+    findings = [Finding("person", "Jonas Meier", "employees", {"status": "current"}),
+                Finding("person", "Lisa Weber", "employees", {"status": "current"}),
+                Finding("person", "Jane Doe", "employees", {"status": "current"}),
+                Finding("email", "meier@acme.example", "crawl", {}),
+                Finding("email", "weber@acme.example", "crawl", {}),
+                # ECHOINT's own guesses are never evidence of a format or of whose address it is
+                Finding("email", "jane.doe@acme.example", "person-emails", {"guess": "possible", "confidence": "low"}),
+                Finding("email", "j.doe@acme.example", "person-emails", {"probable": True, "confidence": "low"})]
+    assert email_pattern(findings, "acme.example") == ("last", 2)
+    assert link_people_to_emails(findings) == []   # a surname alone doesn't pin an address to one person
+    # last.first is told apart from first.last by the names, not the shape
+    swapped = [Finding("person", "Jane Doe", "employees", {}), Finding("email", "doe.jane@acme.example", "crawl", {})]
+    assert email_pattern(swapped, "acme.example") == ("last.first", 1)
+
+
+def test_guess_helpers():
+    from echoint.core.names import address_pattern, guess_addresses
+    from echoint.core.pages import address_formats
+
+    assert [a for a, _ in guess_addresses("Jane", "Doe", "acme.example")] == [
+        "jane.doe@acme.example", "jdoe@acme.example", "jane@acme.example", "janedoe@acme.example",
+        "j.doe@acme.example"]
+    assert guess_addresses("Jane", "Doe", "acme.example", "last")[0] == ("doe@acme.example", "last")
+    # the company's format comes in both spellings of an umlaut before any other format
+    assert [a for a, _ in guess_addresses("Jürgen", "Müller", "acme.de", "f.last", limit=3)] == [
+        "j.mueller@acme.de", "j.muller@acme.de", "juergen.mueller@acme.de"]
+    assert address_pattern("Dr. Jonas Meier", "j.meier@acme.de") == "f.last"
+    assert address_pattern("Jonas Meier", "info@acme.de") is None
+    text = ("Unser Team  Jonas Meier · Geschäftsführer · meier@acme.de   Anna Maria Schmidt, Buchhaltung, "
+            "anna.schmidt@acme.de   Office Manager office@acme.de   Kontakt: info@acme.de " + "x " * 120 +
+            "jonas.meier@acme.de")
+    assert address_formats(text, "acme.de") == {"meier@acme.de": ("last", "Jonas Meier"),
+                                                "anna.schmidt@acme.de": ("first.last", "Anna Maria Schmidt")}
+
+
+def test_a_guess_never_taints_a_real_finding():
+    from echoint.core.models import ResultSet
+
+    real = {"confidence": "high", "context": "listed next to the name on acme.example"}
+    guess = {"confidence": "low", "guess": "possible", "probable": False, "pattern": "flast", "rank": 2,
+             "context": "possible: a common address format (flast), unverified"}
+    for first, second in ((guess, real), (real, guess)):
+        rs = ResultSet()
+        rs.add(Finding("email", "jdoe@acme.example", "a", dict(first)))
+        rs.add(Finding("email", "jdoe@acme.example", "b", dict(second)))
+        (f,) = list(rs)
+        assert f.data == real
+
+
 def _org_report() -> ScanReport:
     r = ScanReport(target="acme.example", target_type=TargetType.DOMAIN, tool_version="t")
     add = r.results.add
@@ -168,3 +218,20 @@ def test_view_people_roster_and_credentials():
     (cred,) = v["credentials"]
     assert cred["id"] == "jane.doe@acme.example" and cred["people"] == ["Jane Doe"]
     assert v["identity"]["avatars"] == []   # staff never become the organisation's face
+
+
+def test_identity_marks_guessed_addresses_and_lists_them_last():
+    r = ScanReport(target="Jane Doe", target_type=TargetType.PERSON, tool_version="t")
+    r.results.add(Finding("email", "jane.doe@acme.example", "person-emails",
+                          {"confidence": "low", "guess": "probable", "probable": True}))
+    r.results.add_relation(Relation("person:Jane Doe", "has_email", "email:jane.doe@acme.example", "person-emails",
+                                    "low"))
+    r.results.add(Finding("email", "jane@private.example", "person-pgp", {"confidence": "high"}))
+    r.finished = r.started + 1
+    emails = build_view(r)["identity"]["emails"]
+    assert emails == [{"v": "jane@private.example", "c": "high", "p": False},
+                      {"v": "jane.doe@acme.example", "c": "low", "p": True}]
+    # the guess keeps only its own 'has_email' edge: no derived 'uses email' claim
+    edges = {(e["rel"], e["dst"]) for e in build_graph(r)["edges"]}
+    assert ("uses_email", "email:jane.doe@acme.example") not in edges
+    assert ("has_email", "email:jane.doe@acme.example") in edges

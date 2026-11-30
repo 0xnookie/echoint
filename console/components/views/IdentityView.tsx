@@ -44,7 +44,15 @@ export function IdentityView({ v }: { v: CaseView }) {
         <Panel title="Emails & locations">
           {id.emails.length || id.locations.length ? (
             <div className="rows">
-              {id.emails.map((e) => <div key={e.v}><span className="flex-1 font-mono">{e.v}</span><ConfPill c={e.c} /></div>)}
+              {id.emails.map((e) => (
+                <div key={e.v}>
+                  <span className={`flex-1 font-mono${e.p ? " text-muted" : ""}`}
+                        title={e.p ? "guessed from a common address format, not verified" : undefined}>
+                    {e.v}{e.p && <span className="ml-1.5 text-[11.5px]">(guess)</span>}
+                  </span>
+                  <ConfPill c={e.c} />
+                </div>
+              ))}
               {id.locations.map((l) => <div key={l}><MapPin size={15} className="text-muted" /><span className="flex-1">{l}</span></div>)}
             </div>
           ) : <Empty>none found</Empty>}
