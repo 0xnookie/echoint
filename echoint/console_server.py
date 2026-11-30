@@ -18,6 +18,7 @@ import re
 import threading
 import time
 from dataclasses import dataclass, field
+from datetime import datetime
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
@@ -39,6 +40,14 @@ def slug(text: str) -> str:
 
 def is_report(data: Any) -> bool:
     return isinstance(data, dict) and data.get("tool") == "ECHOINT" and "findings" in data and "target" in data
+
+
+def _time(value: Any) -> float:
+    """Epoch seconds of a report's ISO 'started' timestamp, 0 when missing."""
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return 0.0
 
 
 def _load(path: Path) -> dict | None:
@@ -79,9 +88,14 @@ def discover(root: Path) -> list[CaseSource]:
     for entry in sorted(root.iterdir(), key=lambda p: p.name.lower()):
         if entry.is_dir() and not entry.name.startswith("."):
             case_file = entry / "case.json"
-            scans = sorted(p for p in entry.glob("*.json") if p.name not in ("case.json", META) and _load(p))
-            if case_file.is_file() and _load(case_file):
-                add(slug(entry.name), entry, [case_file], scans)
+            loaded = {p: _load(p) for p in sorted(entry.glob("*.json")) if p.name not in ("case.json", META)}
+            scans = [p for p, data in loaded.items() if data]
+            case = _load(case_file) if case_file.is_file() else None
+            if case:
+                # scans run after case.json was merged aren't in it yet: show them on top of it
+                end = _time(case.get("started")) + float(case.get("duration_seconds") or 0)
+                newer = [p for p in scans if end and _time(loaded[p].get("started")) > end + 60]
+                add(slug(entry.name), entry, [case_file, *newer], scans)
                 continue
             if scans:
                 add(slug(entry.name), entry, scans, scans)

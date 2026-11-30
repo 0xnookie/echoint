@@ -22,3 +22,6 @@ echoint.toml
 reports/
 cases/
 *.report.html
+# ...but the console's own "Cases" page is source, not scan output
+!console/app/cases/
+!echoint/console_dist/cases/

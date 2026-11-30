@@ -37,6 +37,37 @@ def test_discover_cases(cases):
     assert [p.name for p in found["multi"].files] == ["01.json", "02.json"]   # non-reports ignored
 
 
+def test_scans_newer_than_case_json_are_shown(tmp_path):
+    def scan(target, started, n=1):
+        r = ScanReport(target=target, target_type=TargetType.PERSON, tool_version="t")
+        r.started = started
+        for i in range(n):
+            r.results.add(Finding("account", f"https://example.com/{started}/{i}", "t", {}))
+        r.finished = started + 60
+        return to_json(r)
+
+    folder = tmp_path / "jane"
+    folder.mkdir()
+    (folder / "01-person.json").write_text(scan("Jane Doe", 1_000_000), encoding="utf-8")
+    (folder / "case.json").write_text(scan("Jane Doe", 1_000_000), encoding="utf-8")   # merged from 01
+    (folder / "02-person.json").write_text(scan("Jane Doe", 1_000_000 + 3600, n=2), encoding="utf-8")   # later
+    (src,) = discover(tmp_path)
+    assert [p.name for p in src.files] == ["case.json", "02-person.json"]   # 01 is already in case.json
+    view = CaseStore(tmp_path).view("jane")
+    assert len(view["findings"]) == 3
+
+
+def test_the_shipped_console_has_every_page_the_sidebar_links():
+    import re
+    from importlib.resources import files
+    from pathlib import Path
+
+    nav = (Path(__file__).parents[1] / "console" / "components" / "shell" / "nav.ts").read_text(encoding="utf-8")
+    dist = Path(str(files("echoint") / "console_dist"))
+    for href in re.findall(r'href: "(/[^"]*)"', nav):
+        assert (dist / href.strip("/") / "index.html").is_file(), f"console page missing: {href}"
+
+
 def test_manifest_and_views(cases):
     store = CaseStore(cases)
     m = store.manifest()
